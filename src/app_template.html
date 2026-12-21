@@ -1,0 +1,2690 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none';" />
+  <meta name="description" content="Offline, privacy-first QR Code Security Checker that decodes QR codes locally and detects quishing, phishing, malicious schemes, and unsafe Wi-Fi or payment payloads before you open them." />
+  <title>QR Code Security Checker — Offline Quishing Analyzer</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+      --bg-page: #f3f5f8;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-inset: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent: #0f766e;
+      --accent-hover: #0d9488;
+      --accent-soft: #f0fdfa;
+      --accent-border: #99f6e4;
+
+      --low-text: #047857;
+      --low-bg: #ecfdf5;
+      --low-border: #a7f3d0;
+      --low-bar: #10b981;
+
+      --med-text: #b45309;
+      --med-bg: #fffbeb;
+      --med-border: #fde68a;
+      --med-bar: #f59e0b;
+
+      --high-text: #b91c1c;
+      --high-bg: #fef2f2;
+      --high-border: #fecaca;
+      --high-bar: #ef4444;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.09);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-surface: #111827;
+      --bg-subtle: #161f31;
+      --bg-inset: #0f172a;
+      --border: #1e293b;
+      --border-strong: #334155;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --accent: #14b8a6;
+      --accent-hover: #2dd4bf;
+      --accent-soft: rgba(20, 184, 166, 0.12);
+      --accent-border: rgba(20, 184, 166, 0.35);
+
+      --low-text: #34d399;
+      --low-bg: rgba(16, 185, 129, 0.12);
+      --low-border: rgba(16, 185, 129, 0.3);
+      --low-bar: #10b981;
+
+      --med-text: #fbbf24;
+      --med-bg: rgba(245, 158, 11, 0.12);
+      --med-border: rgba(245, 158, 11, 0.32);
+      --med-bar: #f59e0b;
+
+      --high-text: #f87171;
+      --high-bg: rgba(239, 68, 68, 0.13);
+      --high-border: rgba(239, 68, 68, 0.35);
+      --high-bar: #ef4444;
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .brand-text span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-inset);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .nav-tab.active {
+      background: var(--bg-surface);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .offline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--low-text);
+      background: var(--low-bg);
+      border: 1px solid var(--low-border);
+      padding: 5px 10px;
+      border-radius: var(--radius-full);
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: var(--text-secondary);
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 24px 48px;
+      flex: 1;
+    }
+
+    .view-panel {
+      display: none;
+      animation: fadeSlideIn 0.22s ease;
+    }
+
+    .view-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Scanner Split Layout */
+    .scanner-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .card-body {
+      padding: 22px;
+    }
+
+    /* Segmented Input Modes */
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg-inset);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .mode-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .mode-btn.active {
+      background: var(--bg-surface);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .mode-pane {
+      display: none;
+    }
+
+    .mode-pane.active {
+      display: block;
+    }
+
+    /* Drop Zone */
+    .drop-zone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      padding: 34px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+      position: relative;
+    }
+
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .drop-zone.drag-over {
+      transform: scale(1.01);
+    }
+
+    .qr-frame-icon {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .drop-zone h3 {
+      margin: 0 0 4px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .drop-zone p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .kbd-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      box-shadow: 0 1px 0 var(--border);
+    }
+
+    .preview-strip {
+      margin-top: 14px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .preview-strip.visible {
+      display: flex;
+    }
+
+    .preview-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      object-fit: contain;
+      background: #fff;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+
+    .preview-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .preview-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preview-status {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Camera Box */
+    .camera-box {
+      position: relative;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #0f172a;
+      aspect-ratio: 4 / 3;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border);
+    }
+
+    .camera-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .camera-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      color: #cbd5e1;
+      gap: 10px;
+      background: #0f172a;
+    }
+
+    .camera-placeholder.hidden {
+      display: none;
+    }
+
+    .camera-reticle {
+      position: absolute;
+      width: 56%;
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+      pointer-events: none;
+      display: none;
+      box-shadow: 0 0 0 999px rgba(15, 23, 42, 0.35);
+      border: 2px solid rgba(45, 212, 191, 0.85);
+    }
+
+    .camera-reticle.active {
+      display: block;
+    }
+
+    .scan-line {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      height: 2px;
+      background: #2dd4bf;
+      box-shadow: 0 0 8px rgba(45, 212, 191, 0.9);
+      animation: scanSweep 2.1s ease-in-out infinite;
+    }
+
+    @keyframes scanSweep {
+      0%, 100% { top: 10px; opacity: 0.4; }
+      50% { top: calc(100% - 12px); opacity: 1; }
+    }
+
+    .camera-controls {
+      margin-top: 12px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* Paste Input */
+    .paste-textarea {
+      width: 100%;
+      min-height: 128px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .paste-textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      background: var(--bg-surface);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: var(--text-muted);
+    }
+
+    .btn-danger {
+      background: var(--high-bg);
+      border-color: var(--high-border);
+      color: var(--high-text);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--high-bar);
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+    }
+
+    /* Status / Notice Bar */
+    .status-banner {
+      margin-top: 14px;
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid transparent;
+    }
+
+    .status-banner.visible {
+      display: flex;
+    }
+
+    .status-banner.error {
+      background: var(--high-bg);
+      color: var(--high-text);
+      border-color: var(--high-border);
+    }
+
+    .status-banner.info {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    .status-banner.warn {
+      background: var(--med-bg);
+      color: var(--med-text);
+      border-color: var(--med-border);
+    }
+
+    /* Quick Demo Payloads */
+    .demo-section {
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .demo-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .demo-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .demo-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      padding: 5px 10px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .demo-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .demo-chip.risk-high:hover {
+      border-color: var(--high-border);
+      color: var(--high-text);
+      background: var(--high-bg);
+    }
+
+    .demo-chip.risk-med:hover {
+      border-color: var(--med-border);
+      color: var(--med-text);
+      background: var(--med-bg);
+    }
+
+    /* Result Empty State */
+    .empty-state {
+      padding: 52px 24px;
+      text-align: center;
+    }
+
+    .empty-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 16px;
+      border-radius: 18px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state h3 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .empty-state p {
+      margin: 0 auto;
+      max-width: 340px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .safety-guarantees {
+      margin-top: 24px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .guarantee-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: var(--radius-full);
+    }
+
+    /* Result Active View */
+    .result-content {
+      display: none;
+    }
+
+    .result-content.visible {
+      display: block;
+    }
+
+    .verdict-header {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .verdict-header.low { background: var(--low-bg); }
+    .verdict-header.medium { background: var(--med-bg); }
+    .verdict-header.high { background: var(--high-bg); }
+
+    .gauge-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      flex-shrink: 0;
+    }
+
+    .gauge-svg {
+      width: 96px;
+      height: 96px;
+      transform: rotate(-90deg);
+    }
+
+    .gauge-bg {
+      fill: none;
+      stroke: color-mix(in srgb, var(--text-primary) 12%, transparent);
+      stroke-width: 9;
+    }
+
+    .gauge-arc {
+      fill: none;
+      stroke: var(--low-bar);
+      stroke-width: 9;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+
+    .gauge-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gauge-score {
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .gauge-max {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .verdict-info {
+      flex: 1;
+      min-width: 190px;
+    }
+
+    .verdict-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .badge-low {
+      background: var(--low-bg);
+      color: var(--low-text);
+      border-color: var(--low-border);
+    }
+
+    .badge-medium {
+      background: var(--med-bg);
+      color: var(--med-text);
+      border-color: var(--med-border);
+    }
+
+    .badge-high {
+      background: var(--high-bg);
+      color: var(--high-text);
+      border-color: var(--high-border);
+    }
+
+    .badge-neutral {
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border-color: var(--border-strong);
+    }
+
+    .verdict-title {
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .verdict-header.low .verdict-title { color: var(--low-text); }
+    .verdict-header.medium .verdict-title { color: var(--med-text); }
+    .verdict-header.high .verdict-title { color: var(--high-text); }
+
+    .verdict-advice {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .result-section {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .result-section:last-child {
+      border-bottom: none;
+    }
+
+    .section-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .code-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      word-break: break-all;
+      white-space: pre-wrap;
+      color: var(--text-primary);
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .defanged-row {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .defanged-row code {
+      font-family: var(--font-mono);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 5px;
+      word-break: break-all;
+      color: var(--text-secondary);
+    }
+
+    .mask-alert {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mask-alert.visible {
+      display: flex;
+    }
+
+    /* Breakdown Grid */
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 10px;
+    }
+
+    .kv-item {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .kv-key {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 2px;
+    }
+
+    .kv-val {
+      font-size: 13px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .kv-item.highlight {
+      border-color: var(--high-border);
+      background: var(--high-bg);
+    }
+
+    .kv-item.highlight .kv-val {
+      color: var(--high-text);
+    }
+
+    /* Rules List */
+    .rules-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .rule-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .rule-pts {
+      min-width: 44px;
+      text-align: center;
+      padding: 4px 6px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .rule-pts.severe {
+      background: var(--high-bg);
+      color: var(--high-text);
+      border: 1px solid var(--high-border);
+    }
+
+    .rule-pts.moderate {
+      background: var(--med-bg);
+      color: var(--med-text);
+      border: 1px solid var(--med-border);
+    }
+
+    .rule-pts.minor {
+      background: var(--bg-inset);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+    }
+
+    .rule-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .rule-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .rule-reason {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .rule-evidence {
+      display: inline-block;
+      margin-top: 5px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      word-break: break-all;
+    }
+
+    .clean-check {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 15px;
+      border-radius: var(--radius-sm);
+      background: var(--low-bg);
+      border: 1px solid var(--low-border);
+      color: var(--low-text);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Tables (History, Tests, Rules) */
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .filter-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .search-input, .select-input {
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .search-input:focus, .select-input:focus {
+      border-color: var(--accent);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    th {
+      padding: 11px 14px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr.clickable-row {
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    tbody tr.clickable-row:hover {
+      background: var(--bg-subtle);
+    }
+
+    .mono-cell {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      word-break: break-all;
+      max-width: 320px;
+    }
+
+    /* Stats Strip */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    .stat-value.low { color: var(--low-text); }
+    .stat-value.high { color: var(--high-text); }
+    .stat-value.accent { color: var(--accent); }
+
+    /* Architecture Diagram Container */
+    .diagram-box {
+      padding: 20px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      margin-bottom: 20px;
+    }
+
+    .security-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .sec-feature {
+      padding: 15px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+    }
+
+    .sec-feature h4 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .sec-feature p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.48;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-surface);
+      padding: 16px 24px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--text-primary);
+      color: var(--bg-surface);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .scanner-grid {
+        grid-template-columns: 1fr;
+      }
+      .topbar-inner {
+        padding: 12px 16px;
+      }
+      main {
+        padding: 16px 16px 36px;
+      }
+      .offline-pill {
+        display: none;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .mode-btn span {
+        font-size: 12px;
+      }
+      .verdict-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <rect x="8.5" y="8.5" width="2.5" height="2.5" rx="0.4" fill="currentColor" stroke="none"/>
+            <rect x="13" y="8.5" width="2.5" height="2.5" rx="0.4" fill="currentColor" stroke="none"/>
+            <rect x="8.5" y="13" width="2.5" height="2.5" rx="0.4" fill="currentColor" stroke="none"/>
+            <path d="M13 13h2.5v2.5H13z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>QR Code Security Checker</h1>
+          <span>Quishing Detection &amp; Payload Analyzer · v2.0</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary navigation">
+        <button class="nav-tab active" data-tab="scanner" id="tab-scanner" type="button">
+          Scanner
+        </button>
+        <button class="nav-tab" data-tab="history" id="tab-history" type="button">
+          History <span class="tab-badge" id="history-count">0</span>
+        </button>
+        <button class="nav-tab" data-tab="tests" id="tab-tests" type="button">
+          Test Suite
+        </button>
+        <button class="nav-tab" data-tab="architecture" id="tab-architecture" type="button">
+          Architecture &amp; Rules
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="offline-pill" title="Strict CSP connect-src 'none' prevents any outbound network requests">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          100% Offline
+        </div>
+        <button class="icon-btn" id="theme-toggle" type="button" title="Toggle light/dark theme" aria-label="Toggle color theme">
+          <svg id="theme-icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="theme-icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- SCANNER TAB -->
+    <section class="view-panel active" id="panel-scanner" aria-labelledby="tab-scanner">
+      <div class="scanner-grid">
+        <!-- Input Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Inspect a QR Code or Link</h2>
+              <p class="card-subtitle">All decoding and scoring runs privately inside your browser.</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="mode-switcher" role="tablist" aria-label="Input method">
+              <button class="mode-btn active" data-mode="upload" id="mode-upload" type="button" role="tab" aria-selected="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload Image</span>
+              </button>
+              <button class="mode-btn" data-mode="camera" id="mode-camera" type="button" role="tab" aria-selected="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <span>Camera</span>
+              </button>
+              <button class="mode-btn" data-mode="paste" id="mode-paste" type="button" role="tab" aria-selected="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+                <span>Paste Text</span>
+              </button>
+            </div>
+
+            <!-- Upload Pane -->
+            <div class="mode-pane active" id="pane-upload">
+              <div class="drop-zone" id="drop-zone" tabindex="0" role="button" aria-label="Upload QR code image">
+                <div class="qr-frame-icon" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                    <rect x="7" y="7" width="4" height="4" rx="0.5"/><rect x="13" y="7" width="4" height="4" rx="0.5"/><rect x="7" y="13" width="4" height="4" rx="0.5"/><path d="M13 13h4v4h-2v-2h-2z"/>
+                  </svg>
+                </div>
+                <h3>Drop QR image here or click to browse</h3>
+                <p>Supports PNG, JPG, WebP, GIF, BMP · Decoded locally via jsQR 1.4.0</p>
+                <div class="kbd-hint">Tip: You can also press <kbd>Ctrl</kbd> + <kbd>V</kbd> to paste a screenshot</div>
+                <input type="file" id="file-input" accept="image/*" hidden />
+              </div>
+              <div class="preview-strip" id="preview-strip">
+                <img class="preview-thumb" id="preview-thumb" alt="Uploaded QR preview" />
+                <div class="preview-meta">
+                  <div class="preview-name" id="preview-name">image.png</div>
+                  <div class="preview-status" id="preview-status">Ready</div>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="clear-image-btn" type="button">Clear</button>
+              </div>
+            </div>
+
+            <!-- Camera Pane -->
+            <div class="mode-pane" id="pane-camera">
+              <div class="camera-box">
+                <video id="camera-video" playsinline muted></video>
+                <div class="camera-reticle" id="camera-reticle">
+                  <div class="scan-line"></div>
+                </div>
+                <div class="camera-placeholder" id="camera-placeholder">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  <div style="font-size:13.5px;font-weight:600">Camera inactive</div>
+                  <div style="font-size:12px;color:#94a3b8;max-width:260px">Click "Start Camera" to scan a QR code live. The camera turns off automatically after decoding.</div>
+                </div>
+              </div>
+              <div class="camera-controls">
+                <button class="btn btn-primary" id="start-cam-btn" type="button">Start Camera</button>
+                <button class="btn btn-secondary" id="stop-cam-btn" type="button" disabled>Stop Camera</button>
+                <span id="cam-status-text" style="font-size:12px;color:var(--text-muted)">Idle</span>
+              </div>
+            </div>
+
+            <!-- Paste Pane -->
+            <div class="mode-pane" id="pane-paste">
+              <label for="paste-input" class="section-label" style="display:block;margin-bottom:8px">Paste URL, Wi-Fi string, vCard, EMV QR, or text</label>
+              <textarea id="paste-input" class="paste-textarea" placeholder="Example: https://paypa1-secure.xyz/verify&#10;or WIFI:T:nopass;S:FreeCafe;;"></textarea>
+              <div class="btn-row">
+                <button class="btn btn-primary" id="check-text-btn" type="button">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  Check Payload
+                </button>
+                <button class="btn btn-secondary" id="clear-text-btn" type="button">Clear</button>
+              </div>
+            </div>
+
+            <!-- Status Banner -->
+            <div class="status-banner" id="input-status" role="status" aria-live="polite"></div>
+
+            <!-- Quick Demo Samples -->
+            <div class="demo-section">
+              <div class="demo-label">
+                <span>Quick Demo Samples (click to test)</span>
+              </div>
+              <div class="demo-chips" id="demo-chips"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result Card -->
+        <div class="card" aria-live="polite">
+          <!-- Empty State -->
+          <div class="empty-state" id="result-empty">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+            </div>
+            <h3>Waiting for a QR code</h3>
+            <p>Upload a QR image, scan with your camera, or paste any link to analyze hidden risks before you open it.</p>
+            <div class="safety-guarantees">
+              <span class="guarantee-item">Never opens links</span>
+              <span class="guarantee-item">Masks passwords</span>
+              <span class="guarantee-item">Zero network leaks</span>
+              <span class="guarantee-item">XSS-safe display</span>
+            </div>
+          </div>
+
+          <!-- Active Analysis View -->
+          <div class="result-content" id="result-active">
+            <div class="verdict-header low" id="verdict-header">
+              <div class="gauge-wrap">
+                <svg class="gauge-svg" viewBox="0 0 100 100" aria-hidden="true">
+                  <circle class="gauge-bg" cx="50" cy="50" r="41" />
+                  <circle class="gauge-arc" id="gauge-arc" cx="50" cy="50" r="41" stroke-dasharray="257.61" stroke-dashoffset="257.61" />
+                </svg>
+                <div class="gauge-center">
+                  <div class="gauge-score" id="result-score">0</div>
+                  <div class="gauge-max">/ 100</div>
+                </div>
+              </div>
+              <div class="verdict-info">
+                <div class="verdict-badges">
+                  <span class="badge badge-low" id="result-level-badge">Low risk</span>
+                  <span class="badge badge-neutral" id="result-type-badge">Web Link</span>
+                  <span class="badge badge-neutral" id="result-source-badge">Manual input</span>
+                </div>
+                <h2 class="verdict-title" id="result-title">Low risk detected</h2>
+                <p class="verdict-advice" id="result-advice"></p>
+              </div>
+            </div>
+
+            <!-- Decoded Content Section -->
+            <div class="result-section">
+              <div class="section-label-row">
+                <span class="section-label">Decoded Content (Safely Masked)</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button class="btn btn-secondary btn-sm" id="copy-btn" type="button">Copy Safe Text</button>
+                  <button class="btn btn-secondary btn-sm" id="download-txt-btn" type="button">Download Report</button>
+                  <button class="btn btn-secondary btn-sm" id="download-json-btn" type="button">JSON</button>
+                </div>
+              </div>
+              <div class="code-box" id="result-content-box"></div>
+              <div class="mask-alert" id="mask-alert">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span id="mask-alert-text">Sensitive credential(s) were automatically masked before display, history storage, and export.</span>
+              </div>
+              <div class="defanged-row" id="defanged-row">
+                <span>Defanged IOC:</span>
+                <code id="defanged-text"></code>
+              </div>
+            </div>
+
+            <!-- Parsed Breakdown Section -->
+            <div class="result-section" id="breakdown-section">
+              <div class="section-label-row">
+                <span class="section-label">Structured Breakdown</span>
+              </div>
+              <div class="breakdown-grid" id="breakdown-grid"></div>
+            </div>
+
+            <!-- Embedded Links Section -->
+            <div class="result-section" id="embedded-section" style="display:none">
+              <div class="section-label-row">
+                <span class="section-label">Hidden / Embedded Links Found</span>
+              </div>
+              <div class="rules-list" id="embedded-list"></div>
+            </div>
+
+            <!-- Security Findings Section -->
+            <div class="result-section">
+              <div class="section-label-row">
+                <span class="section-label">Security Findings &amp; Scoring Reasons</span>
+                <span id="findings-count" style="font-size:12px;color:var(--text-muted);font-weight:600">0 findings</span>
+              </div>
+              <div class="rules-list" id="rules-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden decoding canvas -->
+      <canvas id="decode-canvas" hidden></canvas>
+    </section>
+
+    <!-- HISTORY TAB -->
+    <section class="view-panel" id="panel-history" aria-labelledby="tab-history">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Local Scan History (Last 20 Scans)</h2>
+            <p class="card-subtitle">Stored strictly in browser localStorage with passwords already masked. CSV exports are protected against formula injection (CWE-1236).</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-toolbar">
+            <div class="filter-group">
+              <input type="search" id="history-search" class="search-input" placeholder="Search content or type..." />
+              <select id="history-filter" class="select-input" aria-label="Filter by risk level">
+                <option value="all">All Risk Levels</option>
+                <option value="high">High Risk (50–100)</option>
+                <option value="medium">Suspicious (20–49)</option>
+                <option value="low">Low Risk (0–19)</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <button class="btn btn-secondary btn-sm" id="export-csv-btn" type="button">Export CSV</button>
+              <button class="btn btn-danger btn-sm" id="clear-history-btn" type="button">Clear History</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Source</th>
+                  <th>Type</th>
+                  <th>Masked Content</th>
+                  <th>Score</th>
+                  <th>Risk Level</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEST SUITE TAB -->
+    <section class="view-panel" id="panel-tests" aria-labelledby="tab-tests">
+      <div class="stats-strip">
+        <div class="stat-box">
+          <div class="stat-label">Total Test Cases</div>
+          <div class="stat-value accent" id="test-total">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Passed</div>
+          <div class="stat-value low" id="test-passed">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Failed</div>
+          <div class="stat-value high" id="test-failed">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Verification Rate</div>
+          <div class="stat-value" id="test-rate">0%</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Automated Engine Self-Test Suite</h2>
+            <p class="card-subtitle">Runs live against the real analysis engine to verify all 15 project specification tests plus 7 security edge-case tests.</p>
+          </div>
+          <button class="btn btn-primary btn-sm" id="run-tests-btn" type="button">Re-run All Tests</button>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Group</th>
+                  <th>Test Case</th>
+                  <th>Input Payload</th>
+                  <th>Expected</th>
+                  <th>Actual</th>
+                  <th>Status</th>
+                  <th>Rules Triggered</th>
+                </tr>
+              </thead>
+              <tbody id="tests-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE & RULES TAB -->
+    <section class="view-panel" id="panel-architecture" aria-labelledby="tab-architecture">
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">System Architecture &amp; Data Flow</h2>
+            <p class="card-subtitle">Strictly client-side pipeline with browser-enforced zero outbound network policy (CSP <code>connect-src 'none'</code>).</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="diagram-box">
+            <svg viewBox="0 0 920 215" width="100%" style="min-width:680px;display:block" role="img" aria-label="QR Code Security Checker Data Flow Architecture">
+              <defs>
+                <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"/>
+                </marker>
+              </defs>
+              <!-- Boundary Box -->
+              <rect x="8" y="8" width="904" height="199" rx="14" fill="none" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="6 4"/>
+              <text x="24" y="30" font-size="11" font-weight="700" fill="currentColor" opacity="0.65" font-family="ui-monospace, monospace">BROWSER SANDBOX — CSP: default-src 'none'; connect-src 'none' (ZERO SERVER TRAFFIC)</text>
+
+              <!-- Nodes -->
+              <g font-family="system-ui, -apple-system, sans-serif">
+                <rect x="24" y="60" width="134" height="74" rx="10" fill="#0f766e"/>
+                <text x="91" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Input Layer</text>
+                <text x="91" y="109" text-anchor="middle" font-size="10.2" fill="#ccfbf1">Image / Drop / Paste</text>
+                <text x="91" y="123" text-anchor="middle" font-size="10.2" fill="#ccfbf1">Camera / Raw Text</text>
+
+                <rect x="188" y="60" width="134" height="74" rx="10" fill="#0f766e"/>
+                <text x="255" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">QR Decoder</text>
+                <text x="255" y="109" text-anchor="middle" font-size="10.2" fill="#ccfbf1">Canvas + jsQR 1.4.0</text>
+                <text x="255" y="123" text-anchor="middle" font-size="10.2" fill="#ccfbf1">(Bundled Offline)</text>
+
+                <rect x="352" y="60" width="154" height="74" rx="10" fill="#0f766e"/>
+                <text x="429" y="88" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">Classifier &amp; Masker</text>
+                <text x="429" y="107" text-anchor="middle" font-size="10.2" fill="#ccfbf1">URL, Wi-Fi, EMV, SMS</text>
+                <text x="429" y="121" text-anchor="middle" font-size="10.2" fill="#ccfbf1">vCard, Tel, Email, Text</text>
+
+                <rect x="536" y="60" width="158" height="74" rx="10" fill="#0f766e"/>
+                <text x="615" y="88" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">Heuristic Rule Engine</text>
+                <text x="615" y="107" text-anchor="middle" font-size="10.2" fill="#ccfbf1">26 Risk Checks</text>
+                <text x="615" y="121" text-anchor="middle" font-size="10.2" fill="#ccfbf1">Embedded Link Scan</text>
+
+                <rect x="724" y="60" width="170" height="74" rx="10" fill="#0f766e"/>
+                <text x="809" y="88" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">Safe Result &amp; Export</text>
+                <text x="809" y="107" text-anchor="middle" font-size="10.2" fill="#ccfbf1">textContent XSS Guard</text>
+                <text x="809" y="121" text-anchor="middle" font-size="10.2" fill="#ccfbf1">Score, History, CSV/JSON</text>
+              </g>
+
+              <!-- Arrows -->
+              <g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#arr)" opacity="0.6">
+                <line x1="158" y1="97" x2="184" y2="97"/>
+                <line x1="322" y1="97" x2="348" y2="97"/>
+                <line x1="506" y1="97" x2="532" y2="97"/>
+                <line x1="694" y1="97" x2="720" y2="97"/>
+              </g>
+
+              <!-- Pasted Text Bypass -->
+              <path d="M 91 134 L 91 174 L 429 174 L 429 138" fill="none" stroke="#0d9488" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+              <text x="260" y="168" text-anchor="middle" font-size="11" font-weight="600" fill="#0d9488">Pasted text bypasses QR Decoder directly</text>
+
+              <!-- Masked Storage note -->
+              <path d="M 809 134 L 809 174 L 615 174" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1.5" stroke-dasharray="4 4"/>
+              <text x="712" y="168" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.65">Masked localStorage (last 20)</text>
+            </svg>
+          </div>
+
+          <div class="security-grid">
+            <div class="sec-feature">
+              <h4>XSS-Safe Rendering</h4>
+              <p>All decoded QR payloads and extracted fields are mounted strictly via <code>textContent</code> and safe DOM builders — never <code>innerHTML</code>.</p>
+            </div>
+            <div class="sec-feature">
+              <h4>Strict Offline CSP</h4>
+              <p>Browser-level <code>connect-src 'none'</code> guarantees zero images, links, or secrets can ever leave the device. jsQR 1.4.0 is bundled locally inside the HTML.</p>
+            </div>
+            <div class="sec-feature">
+              <h4>Credential Masking</h4>
+              <p>Wi-Fi passwords (<code>P:...</code>), URL userinfo credentials, and sensitive query params (<code>token</code>, <code>otp</code>, <code>pwd</code>) are redacted before display and storage.</p>
+            </div>
+            <div class="sec-feature">
+              <h4>CSV Formula Injection Guard</h4>
+              <p>History CSV exports neutralize cells beginning with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, tab, or CR (CWE-1236) to protect Excel users.</p>
+            </div>
+            <div class="sec-feature">
+              <h4>EMVCo CRC-16 Verification</h4>
+              <p>Payment QR codes starting with <code>000201</code> (Raast/UPI/cards) are parsed into TLV fields and verified with CCITT-FALSE CRC-16 checksums.</p>
+            </div>
+            <div class="sec-feature">
+              <h4>Camera Privacy Lifecycle</h4>
+              <p>Active camera <code>MediaStream</code> tracks automatically stop immediately after a QR code decodes, on tab switch, or when pressing Stop.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Risk Scoring Rules Matrix (Cap: 100 Points)</h2>
+            <p class="card-subtitle">0–19: Low risk · 20–49: Suspicious · 50–100: High risk</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Security Rule</th>
+                  <th>Points</th>
+                  <th>Severity</th>
+                  <th>Threat Explained</th>
+                </tr>
+              </thead>
+              <tbody id="rules-matrix-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    QR Code Security Checker · Cyber Security Course Project (December 2026) · 100% Client-Side Analysis — Never Sends Data to Any Server
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Bundled jsQR 1.4.0 library (injected during build) -->
+  <script>/* __INLINE_JSQR__ */</script>
+
+  <!-- Bundled Analysis Engine (injected during build) -->
+  <script>/* __INLINE_ANALYZER__ */</script>
+
+  <!-- Safe UI Controller -->
+  <script>
+    (function () {
+      'use strict';
+
+      const HISTORY_KEY = 'qr_security_checker_history_v2';
+      const THEME_KEY = 'qr_security_checker_theme_v1';
+      const MAX_HISTORY = 20;
+      const GAUGE_CIRCUMFERENCE = 2 * Math.PI * 41; // 257.61
+
+      const DEMO_SAMPLES = [
+        { label: 'Google (Safe)', value: 'https://www.google.com', cls: '' },
+        { label: 'PayPal Phish (.xyz)', value: 'https://paypa1-secure.xyz/verify', cls: 'risk-high' },
+        { label: 'HTTP IP Login', value: 'http://192.168.1.5/login', cls: 'risk-high' },
+        { label: '@ Trick URL', value: 'https://google.com@evil.com', cls: 'risk-high' },
+        { label: 'JS XSS URI', value: 'javascript:alert(1)', cls: 'risk-high' },
+        { label: 'APK Download', value: 'https://example.com/app.apk', cls: 'risk-high' },
+        { label: 'Shortened bit.ly', value: 'https://bit.ly/abc', cls: 'risk-med' },
+        { label: 'Open Wi-Fi', value: 'WIFI:T:nopass;S:Cafe;;', cls: 'risk-med' },
+        { label: 'WEP Wi-Fi (Masked)', value: 'WIFI:T:WEP;S:LabWifi;P:SuperSecret123;;', cls: 'risk-med' },
+        { label: 'EMV Raast QR (PK)', value: '0002010102115204000053035865405100.05802PK5911Coffee Shop6006Lahore63045980', cls: 'risk-med' },
+        { label: 'vCard + bit.ly', value: 'BEGIN:VCARD\nVERSION:3.0\nFN:Ali\nURL:http://bit.ly/abc\nEND:VCARD', cls: 'risk-med' },
+        { label: 'pineapple.com', value: 'pineapple.com', cls: '' }
+      ];
+
+      const RULES_MATRIX = [
+        ['Script, data or file link (javascript:, data:, file:, vbscript:)', '+80', 'high', 'Can execute arbitrary code or expose local resources immediately.'],
+        ['"@" address authority trick', '+50', 'high', 'Hides the real destination domain after "@" while showing a fake prefix.'],
+        ['Program / installer download (.apk, .exe, .msi, .bat, .sh, ...)', '+50', 'high', 'Direct executable downloads often deliver malware or trojans.'],
+        ['Possible brand imitation (homoglyph/leetspeak check)', '+50', 'high', 'Mimics known brands (PayPal, Google, Easypaisa, JazzCash, HBL, etc.) on an unofficial domain.'],
+        ['Payment request URI (upi:, bitcoin:, ethereum:, ...)', '+40', 'high', 'Initiates a direct funds transfer; verify recipient before paying.'],
+        ['Open Wi-Fi network (T:nopass)', '+40', 'high', 'Unencrypted hotspots allow eavesdropping and MitM interception.'],
+        ['Malformed address / invalid EMV checksum', '+40', 'high', 'Broken syntax or failed CRC-16 indicates tampering or obfuscation.'],
+        ['IP address used as host (IPv4, IPv6, decimal, hex)', '+35', 'medium', 'Legitimate services rarely ask users to authenticate via raw IP addresses.'],
+        ['Punycode domain (xn--)', '+30', 'medium', 'Encoded international domain used in visual homograph attacks.'],
+        ['WEP Wi-Fi encryption', '+30', 'medium', 'Legacy WEP encryption is broken and trivially crackable.'],
+        ['SMS / MMS action (sms:, smsto:)', '+30', 'medium', 'Pre-fills a text message; commonly abused for smishing or toll fraud.'],
+        ['EMVCo payment QR (000201)', '+30', 'medium', 'Merchant-presented payment payload (e.g., Raast, UPI, card QR).'],
+        ['App deep link (intent:, market:, whatsapp:, tg:, ...)', '+30', 'medium', 'Launches external mobile/desktop applications with arbitrary parameters.'],
+        ['Shortened link (bit.ly, tinyurl.com, t.co, ...)', '+25', 'medium', 'Masks the true target URL until the user visits it.'],
+        ['Look-alike non-ASCII characters', '+25', 'medium', 'Cyrillic, Greek, or full-width characters impersonate ASCII letters.'],
+        ['No HTTPS encryption (explicit http:// or ftp://)', '+20', 'medium', 'Traffic travels unencrypted and can be sniffed or modified.'],
+        ['Phone call action (tel:, callto:)', '+20', 'medium', 'Triggers a call that may lead to vishing or premium-rate charges.'],
+        ['Phishing-related words (login, verify, secure, otp, ...)', '+10 (max +20)', 'medium', 'Social engineering keywords urging credential entry or urgent action.'],
+        ['Risky domain ending (.xyz, .top, .tk, .click, .zip, ...)', '+15', 'minor', 'TLDs statistically abused for disposable phishing campaigns.'],
+        ['Many subdomains (3+)', '+15', 'minor', 'Used to push the real registrable domain out of mobile screen view.'],
+        ['Non-standard port (not 80/443)', '+15', 'minor', 'Commonly hosts temporary phishing panels or test malware servers.'],
+        ['Open redirect parameter (redirect=, next=, url=, ...)', '+15', 'minor', 'Can bounce users silently from a benign domain to a malicious one.'],
+        ['Many hyphens in domain (3+, excluding xn--)', '+10', 'minor', 'Common pattern in auto-generated spoofed brand domains.'],
+        ['Unusually long address (>100 chars)', '+10', 'minor', 'Conceals malicious query strings or destination overrides.'],
+        ['Email action (mailto: or email address)', '+10', 'minor', 'Prepares an outbound email; confirm the recipient first.'],
+        ['Secured Wi-Fi auto-join (WPA/WPA2/WPA3)', '+10', 'minor', 'Low baseline warning against rogue "Evil Twin" access points.']
+      ];
+
+      // State
+      let currentResult = null;
+      let currentSource = 'Manual input';
+      let cameraStream = null;
+      let scanRafId = null;
+      let previewObjectUrl = null;
+
+      // Helper for safe DOM element creation (never uses innerHTML for data)
+      function el(tag, attrs, children) {
+        const node = document.createElement(tag);
+        if (attrs) {
+          for (const [k, v] of Object.entries(attrs)) {
+            if (k === 'className') node.className = v;
+            else if (k === 'text') node.textContent = v;
+            else node.setAttribute(k, v);
+          }
+        }
+        if (children) {
+          for (const child of children) {
+            if (child == null) continue;
+            node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+          }
+        }
+        return node;
+      }
+
+      const $ = id => document.getElementById(id);
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('visible'), 2300);
+      }
+
+      function setStatus(kind, message) {
+        const box = $('input-status');
+        if (!message) {
+          box.className = 'status-banner';
+          box.textContent = '';
+          return;
+        }
+        box.className = `status-banner visible ${kind}`;
+        box.textContent = message;
+      }
+
+      // Theme management
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        const isDark = theme === 'dark';
+        $('theme-icon-sun').style.display = isDark ? 'none' : 'block';
+        $('theme-icon-moon').style.display = isDark ? 'block' : 'none';
+        try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
+      }
+
+      function initTheme() {
+        let saved = null;
+        try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
+        if (saved === 'dark' || saved === 'light') {
+          applyTheme(saved);
+        } else {
+          applyTheme('light');
+        }
+      }
+
+      // History management (strictly masked!)
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(HISTORY_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveHistory(list) {
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, MAX_HISTORY)));
+        } catch (_) {}
+        updateHistoryBadge(list.length);
+      }
+
+      function updateHistoryBadge(count) {
+        $('history-count').textContent = String(count);
+      }
+
+      function recordHistory(result, source) {
+        const list = loadHistory();
+        const entry = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          timestamp: result.timestamp,
+          source,
+          contentType: result.contentType,
+          score: result.score,
+          level: result.level,
+          levelKey: result.levelKey,
+          maskedContent: result.maskedContent,
+          defangedContent: result.defangedContent,
+          secretsMasked: result.secretsMasked,
+          breakdown: result.breakdown,
+          embeddedLinks: result.embeddedLinks,
+          rules: result.rules,
+          advice: result.advice
+        };
+        // Avoid duplicating exact consecutive identical scans
+        if (list.length > 0 && list[0].maskedContent === entry.maskedContent && list[0].source === entry.source) {
+          list[0] = entry;
+        } else {
+          list.unshift(entry);
+        }
+        const trimmed = list.slice(0, MAX_HISTORY);
+        saveHistory(trimmed);
+        renderHistoryTable();
+      }
+
+      // Render Analysis Result strictly via textContent
+      function renderResult(result, source, skipHistory) {
+        if (!result || result.empty) {
+          $('result-empty').style.display = 'block';
+          $('result-active').classList.remove('visible');
+          currentResult = null;
+          return;
+        }
+
+        currentResult = result;
+        currentSource = source || 'Manual input';
+
+        $('result-empty').style.display = 'none';
+        $('result-active').classList.add('visible');
+
+        // Header styling
+        const header = $('verdict-header');
+        header.className = `verdict-header ${result.levelKey}`;
+
+        // Gauge arc animation
+        const arc = $('gauge-arc');
+        const clamped = Math.max(0, Math.min(100, result.score));
+        const offset = GAUGE_CIRCUMFERENCE * (1 - clamped / 100);
+        const colorVar = result.levelKey === 'high' ? 'var(--high-bar)' : result.levelKey === 'medium' ? 'var(--med-bar)' : 'var(--low-bar)';
+        arc.style.stroke = colorVar;
+        arc.style.strokeDashoffset = String(offset);
+
+        $('result-score').textContent = String(result.score);
+        $('result-score').style.color = colorVar;
+
+        const levelBadge = $('result-level-badge');
+        levelBadge.className = `badge badge-${result.levelKey}`;
+        levelBadge.textContent = result.level;
+
+        $('result-type-badge').textContent = result.contentType;
+        $('result-source-badge').textContent = currentSource;
+
+        const titleText =
+          result.levelKey === 'high' ? 'High risk — do not open' :
+          result.levelKey === 'medium' ? 'Suspicious — verify before acting' :
+          'Low risk — no obvious threats';
+        $('result-title').textContent = titleText;
+        $('result-advice').textContent = result.advice;
+
+        // Safe masked decoded content
+        $('result-content-box').textContent = result.maskedContent;
+        const maskAlert = $('mask-alert');
+        if (result.secretsMasked > 0) {
+          $('mask-alert-text').textContent = `${result.secretsMasked} sensitive credential(s) masked before display, history storage, and export.`;
+          maskAlert.classList.add('visible');
+        } else {
+          maskAlert.classList.remove('visible');
+        }
+
+        // Defanged IOC
+        if (result.defangedContent && result.defangedContent !== result.maskedContent) {
+          $('defanged-row').style.display = 'flex';
+          $('defanged-text').textContent = result.defangedContent;
+        } else {
+          $('defanged-row').style.display = 'none';
+        }
+
+        // Structured Breakdown
+        const breakdownGrid = $('breakdown-grid');
+        breakdownGrid.replaceChildren();
+        const entries = Object.entries(result.breakdown || {});
+        if (entries.length > 0) {
+          $('breakdown-section').style.display = 'block';
+          for (const [k, v] of entries) {
+            const isWarning = k === 'Warning' || String(v).startsWith('INVALID');
+            breakdownGrid.appendChild(
+              el('div', { className: `kv-item${isWarning ? ' highlight' : ''}` }, [
+                el('div', { className: 'kv-key', text: k }),
+                el('div', { className: 'kv-val', text: String(v) })
+              ])
+            );
+          }
+        } else {
+          $('breakdown-section').style.display = 'none';
+        }
+
+        // Embedded links
+        const embeddedList = $('embedded-list');
+        embeddedList.replaceChildren();
+        if (result.embeddedLinks && result.embeddedLinks.length > 0) {
+          $('embedded-section').style.display = 'block';
+          for (const item of result.embeddedLinks) {
+            const ptsClass = item.score >= 50 ? 'severe' : item.score >= 20 ? 'moderate' : 'minor';
+            embeddedList.appendChild(
+              el('div', { className: 'rule-item' }, [
+                el('div', { className: `rule-pts ${ptsClass}`, text: `${item.score}` }),
+                el('div', { className: 'rule-body' }, [
+                  el('div', { className: 'rule-name', text: item.realHost ? `Target host: ${item.realHost}` : 'Embedded link' }),
+                  el('div', { className: 'rule-reason', text: item.defanged || item.url })
+                ])
+              ])
+            );
+          }
+        } else {
+          $('embedded-section').style.display = 'none';
+        }
+
+        // Security Findings
+        const rulesList = $('rules-list');
+        rulesList.replaceChildren();
+        const count = (result.rules || []).length;
+        $('findings-count').textContent = `${count} finding${count === 1 ? '' : 's'}`;
+        if (count === 0) {
+          rulesList.appendChild(
+            el('div', { className: 'clean-check' }, [
+              document.createTextNode('✓ No suspicious indicators were triggered by the offline rule engine.')
+            ])
+          );
+        } else {
+          for (const rule of result.rules) {
+            const ptsClass = rule.points >= 40 ? 'severe' : rule.points >= 20 ? 'moderate' : 'minor';
+            const children = [
+              el('div', { className: 'rule-name', text: rule.title }),
+              el('div', { className: 'rule-reason', text: rule.reason })
+            ];
+            if (rule.evidence) {
+              children.push(el('span', { className: 'rule-evidence', text: rule.evidence }));
+            }
+            rulesList.appendChild(
+              el('div', { className: 'rule-item' }, [
+                el('div', { className: `rule-pts ${ptsClass}`, text: `+${rule.points}` }),
+                el('div', { className: 'rule-body' }, children)
+              ])
+            );
+          }
+        }
+
+        if (!skipHistory) {
+          recordHistory(result, currentSource);
+        }
+      }
+
+      function analyzeAndDisplay(text, source) {
+        const res = window.QRAnalyzer.analyze(text);
+        if (res.empty) {
+          setStatus('warn', 'Please enter or decode some text first.');
+          return;
+        }
+        setStatus('info', `Analyzed via ${source}: ${res.contentType} · Score ${res.score}/100 (${res.level})`);
+        renderResult(res, source, false);
+      }
+
+      // Image Decoding via jsQR
+      function decodeImageElement(img, sourceName) {
+        const canvas = $('decode-canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) {
+          setStatus('error', 'Canvas 2D context is unavailable in this browser.');
+          return;
+        }
+        if (typeof window.jsQR !== 'function') {
+          setStatus('error', 'jsQR decoder library failed to load.');
+          return;
+        }
+
+        // Scale huge images down smoothly to prevent memory spikes while preserving clarity
+        const maxDim = 1600;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (!w || !h) {
+          setStatus('error', 'Could not read image dimensions.');
+          return;
+        }
+        const scale = Math.min(1, maxDim / Math.max(w, h));
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+
+        canvas.width = w;
+        canvas.height = h;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+
+        let imageData = ctx.getImageData(0, 0, w, h);
+        let code = window.jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'attemptBoth' });
+
+        // Retry with added quiet zone border if first pass fails
+        if (!code) {
+          const pad = 40;
+          canvas.width = w + pad * 2;
+          canvas.height = h + pad * 2;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, pad, pad, w, h);
+          imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          code = window.jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: 'attemptBoth' });
+        }
+
+        if (code && code.data) {
+          $('preview-status').textContent = 'QR code decoded successfully';
+          analyzeAndDisplay(code.data, sourceName || 'Image upload');
+          showToast('QR code decoded safely!');
+        } else {
+          $('preview-status').textContent = 'No QR code detected in image';
+          setStatus('error', 'No readable QR code was found in that image. Try cropping closer or using a sharper image.');
+        }
+      }
+
+      function handleImageFile(file, sourceLabel) {
+        if (!file) return;
+        if (!file.type || !file.type.startsWith('image/')) {
+          setStatus('error', 'Please select a valid image file (PNG, JPG, WebP, GIF, BMP).');
+          return;
+        }
+        if (file.size > 15 * 1024 * 1024) {
+          setStatus('error', 'Image exceeds the 15 MB safety limit.');
+          return;
+        }
+
+        if (previewObjectUrl) {
+          URL.revokeObjectURL(previewObjectUrl);
+        }
+        previewObjectUrl = URL.createObjectURL(file);
+        $('preview-thumb').src = previewObjectUrl;
+        $('preview-name').textContent = file.name || 'pasted-image.png';
+        $('preview-status').textContent = 'Decoding locally...';
+        $('preview-strip').classList.add('visible');
+
+        const img = new Image();
+        img.onload = function () {
+          decodeImageElement(img, sourceLabel || 'Image upload');
+        };
+        img.onerror = function () {
+          $('preview-status').textContent = 'Failed to load image';
+          setStatus('error', 'Browser could not load that image file.');
+        };
+        img.src = previewObjectUrl;
+      }
+
+      // Camera Scanning Lifecycle
+      function stopCamera() {
+        if (scanRafId) {
+          cancelAnimationFrame(scanRafId);
+          scanRafId = null;
+        }
+        if (cameraStream) {
+          for (const track of cameraStream.getTracks()) {
+            track.stop();
+          }
+          cameraStream = null;
+        }
+        const video = $('camera-video');
+        video.srcObject = null;
+        $('camera-placeholder').classList.remove('hidden');
+        $('camera-reticle').classList.remove('active');
+        $('start-cam-btn').disabled = false;
+        $('stop-cam-btn').disabled = true;
+        $('cam-status-text').textContent = 'Stopped';
+      }
+
+      function scanCameraFrame() {
+        if (!cameraStream) return;
+        const video = $('camera-video');
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          const canvas = $('decode-canvas');
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          if (vw && vh && ctx) {
+            const scale = Math.min(1, 960 / Math.max(vw, vh));
+            canvas.width = Math.round(vw * scale);
+            canvas.height = Math.round(vh * scale);
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const code = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+            if (code && code.data) {
+              stopCamera();
+              $('cam-status-text').textContent = 'QR decoded — camera stopped';
+              analyzeAndDisplay(code.data, 'Camera scan');
+              showToast('QR scanned — camera automatically turned off');
+              return;
+            }
+          }
+        }
+        scanRafId = requestAnimationFrame(scanCameraFrame);
+      }
+
+      async function startCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          setStatus('error', 'Camera API is unavailable here (some browsers block camera on file:// URLs). Use Image Upload instead.');
+          return;
+        }
+        try {
+          $('cam-status-text').textContent = 'Requesting permission...';
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false
+          });
+          const video = $('camera-video');
+          video.srcObject = cameraStream;
+          await video.play();
+          $('camera-placeholder').classList.add('hidden');
+          $('camera-reticle').classList.add('active');
+          $('start-cam-btn').disabled = true;
+          $('stop-cam-btn').disabled = false;
+          $('cam-status-text').textContent = 'Scanning live...';
+          setStatus('info', 'Point your camera at a QR code. It will stop automatically once decoded.');
+          scanRafId = requestAnimationFrame(scanCameraFrame);
+        } catch (err) {
+          stopCamera();
+          const msg = err && err.name === 'NotAllowedError'
+            ? 'Camera permission was denied. Please allow camera access or use Image Upload.'
+            : err && err.name === 'NotFoundError'
+              ? 'No camera device found. Please use Image Upload or Paste Text.'
+              : 'Could not start camera (' + (err && err.name ? err.name : 'error') + '). Use Image Upload instead.';
+          setStatus('error', msg);
+        }
+      }
+
+      // Report formatting & downloads
+      function buildTextReport(res, source) {
+        const lines = [
+          '==============================================',
+          '  QR CODE SECURITY CHECKER — SCAN REPORT',
+          '==============================================',
+          `Timestamp   : ${res.timestamp}`,
+          `Input Source: ${source}`,
+          `Content Type: ${res.contentType}`,
+          `Risk Score  : ${res.score} / 100`,
+          `Risk Level  : ${res.level}`,
+          '',
+          '--- Masked Decoded Content ---',
+          res.maskedContent,
+          '',
+          '--- Defanged IOC ---',
+          res.defangedContent || res.maskedContent,
+          '',
+          '--- Advice ---',
+          res.advice,
+          '',
+          '--- Structured Breakdown ---'
+        ];
+        for (const [k, v] of Object.entries(res.breakdown || {})) {
+          lines.push(`  ${k}: ${v}`);
+        }
+        lines.push('', '--- Security Findings ---');
+        if (!res.rules || res.rules.length === 0) {
+          lines.push('  None — no suspicious indicators triggered.');
+        } else {
+          for (const r of res.rules) {
+            lines.push(`  [+${r.points}] ${r.title}`);
+            lines.push(`        ${r.reason}`);
+            if (r.evidence) lines.push(`        Evidence: ${r.evidence}`);
+          }
+        }
+        lines.push('', 'Generated offline inside browser (zero network traffic).');
+        return lines.join('\n');
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportHistoryCsv() {
+        const list = loadHistory();
+        if (list.length === 0) {
+          showToast('No scan history to export.');
+          return;
+        }
+        const safe = window.QRAnalyzer.sanitizeCsvCell;
+        const headers = ['Timestamp', 'Source', 'Content Type', 'Score', 'Risk Level', 'Masked Content', 'Rules Triggered'];
+        const rows = [headers.map(safe).join(',')];
+        for (const item of list) {
+          const rulesStr = (item.rules || []).map(r => `${r.title} (+${r.points})`).join('; ');
+          rows.push([
+            item.timestamp,
+            item.source,
+            item.contentType,
+            item.score,
+            item.level,
+            item.maskedContent,
+            rulesStr
+          ].map(safe).join(','));
+        }
+        downloadFile('qr_scan_history.csv', rows.join('\r\n'), 'text/csv;charset=utf-8');
+        showToast('Exported safe CSV (CWE-1236 protected).');
+      }
+
+      // Render History Table
+      function renderHistoryTable() {
+        const tbody = $('history-tbody');
+        tbody.replaceChildren();
+        const query = ($('history-search').value || '').toLowerCase().trim();
+        const filter = $('history-filter').value;
+        const list = loadHistory();
+        updateHistoryBadge(list.length);
+
+        const filtered = list.filter(item => {
+          if (filter !== 'all' && item.levelKey !== filter) return false;
+          if (query) {
+            const hay = `${item.maskedContent} ${item.contentType} ${item.source} ${item.level}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          tbody.appendChild(
+            el('tr', null, [
+              el('td', { colSpan: '6', style: 'text-align:center;color:var(--text-muted);padding:28px;', text: list.length === 0 ? 'No scans yet. Scan or check a QR code to populate local history.' : 'No history entries match your filter.' })
+            ])
+          );
+          return;
+        }
+
+        for (const item of filtered) {
+          const dt = new Date(item.timestamp);
+          const timeStr = isNaN(dt.getTime()) ? item.timestamp : dt.toLocaleString();
+          const tr = el('tr', { className: 'clickable-row', title: 'Click to reopen this report' }, [
+            el('td', { style: 'white-space:nowrap;font-size:12px;color:var(--text-muted)', text: timeStr }),
+            el('td', { style: 'white-space:nowrap', text: item.source }),
+            el('td', { style: 'white-space:nowrap' }, [el('span', { className: 'badge badge-neutral', text: item.contentType })]),
+            el('td', { className: 'mono-cell', text: item.maskedContent.slice(0, 90) + (item.maskedContent.length > 90 ? '…' : '') }),
+            el('td', { style: 'font-family:var(--font-mono);font-weight:700', text: `${item.score}/100` }),
+            el('td', null, [el('span', { className: `badge badge-${item.levelKey}`, text: item.level })])
+          ]);
+          tr.addEventListener('click', () => {
+            switchTab('scanner');
+            renderResult(item, item.source, true);
+            showToast('Loaded scan from history');
+          });
+          tbody.appendChild(tr);
+        }
+      }
+
+      // Render Self-Test Suite
+      function renderSelfTests() {
+        const results = window.QRAnalyzer.runSelfTests();
+        const tbody = $('tests-tbody');
+        tbody.replaceChildren();
+        let passed = 0;
+        for (const r of results) {
+          if (r.passed) passed++;
+          tbody.appendChild(
+            el('tr', null, [
+              el('td', null, [el('span', { className: 'badge badge-neutral', text: r.group })]),
+              el('td', { style: 'font-weight:600', text: r.label }),
+              el('td', { className: 'mono-cell', text: r.input.replace(/\n/g, ' ↵ ') }),
+              el('td', { style: 'white-space:nowrap;font-family:var(--font-mono)', text: `${r.expectedScore} (${r.expectedLevel})` }),
+              el('td', { style: 'white-space:nowrap;font-family:var(--font-mono)', text: `${r.actualScore} (${r.actualLevel})` }),
+              el('td', null, [el('span', { className: `badge ${r.passed ? 'badge-low' : 'badge-high'}`, text: r.passed ? 'PASS' : 'FAIL' })]),
+              el('td', { style: 'font-size:12px;color:var(--text-secondary)', text: r.rulesTriggered })
+            ])
+          );
+        }
+        const total = results.length;
+        const failed = total - passed;
+        $('test-total').textContent = String(total);
+        $('test-passed').textContent = String(passed);
+        $('test-failed').textContent = String(failed);
+        $('test-rate').textContent = `${total ? Math.round((passed / total) * 100) : 0}%`;
+      }
+
+      // Render Rules Matrix
+      function renderRulesMatrix() {
+        const tbody = $('rules-matrix-tbody');
+        tbody.replaceChildren();
+        for (const [name, pts, sev, desc] of RULES_MATRIX) {
+          const badgeCls = sev === 'high' ? 'badge-high' : sev === 'medium' ? 'badge-medium' : 'badge-neutral';
+          const sevLabel = sev === 'high' ? 'Critical' : sev === 'medium' ? 'Medium' : 'Low';
+          tbody.appendChild(
+            el('tr', null, [
+              el('td', { style: 'font-weight:600', text: name }),
+              el('td', { style: 'font-family:var(--font-mono);font-weight:700;white-space:nowrap', text: pts }),
+              el('td', null, [el('span', { className: `badge ${badgeCls}`, text: sevLabel })]),
+              el('td', { style: 'color:var(--text-secondary)', text: desc })
+            ])
+          );
+        }
+      }
+
+      // Tab switching
+      function switchTab(tabName) {
+        if (tabName !== 'scanner') {
+          stopCamera();
+        }
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        document.querySelectorAll('.view-panel').forEach(panel => {
+          panel.classList.toggle('active', panel.id === `panel-${tabName}`);
+        });
+        if (tabName === 'history') renderHistoryTable();
+        if (tabName === 'tests') renderSelfTests();
+      }
+
+      // Input Mode switching
+      function switchMode(mode) {
+        if (mode !== 'camera') stopCamera();
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          const active = btn.dataset.mode === mode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+        document.querySelectorAll('.mode-pane').forEach(pane => {
+          pane.classList.toggle('active', pane.id === `pane-${mode}`);
+        });
+        setStatus('', '');
+      }
+
+      // Event Wiring
+      function init() {
+        initTheme();
+        renderRulesMatrix();
+        renderHistoryTable();
+        renderSelfTests();
+
+        // Populate demo chips
+        const chipsWrap = $('demo-chips');
+        for (const sample of DEMO_SAMPLES) {
+          const btn = el('button', {
+            className: `demo-chip ${sample.cls}`,
+            type: 'button',
+            text: sample.label
+          });
+          btn.addEventListener('click', () => {
+            switchMode('paste');
+            $('paste-input').value = sample.value;
+            analyzeAndDisplay(sample.value, 'Quick demo');
+          });
+          chipsWrap.appendChild(btn);
+        }
+
+        // Theme toggle
+        $('theme-toggle').addEventListener('click', () => {
+          const curr = document.documentElement.getAttribute('data-theme');
+          applyTheme(curr === 'dark' ? 'light' : 'dark');
+        });
+
+        // Nav tabs
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Input modes
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchMode(btn.dataset.mode));
+        });
+
+        // Upload drop zone
+        const dz = $('drop-zone');
+        const fileInput = $('file-input');
+        dz.addEventListener('click', () => fileInput.click());
+        dz.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.click();
+          }
+        });
+        fileInput.addEventListener('change', () => {
+          if (fileInput.files && fileInput.files[0]) {
+            handleImageFile(fileInput.files[0], 'Image upload');
+          }
+        });
+
+        ['dragenter', 'dragover'].forEach(ev => {
+          dz.addEventListener(ev, e => {
+            e.preventDefault();
+            e.stopPropagation();
+            dz.classList.add('drag-over');
+          });
+        });
+        ['dragleave', 'drop'].forEach(ev => {
+          dz.addEventListener(ev, e => {
+            e.preventDefault();
+            e.stopPropagation();
+            dz.classList.remove('drag-over');
+          });
+        });
+        dz.addEventListener('drop', e => {
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) handleImageFile(file, 'Drag & drop');
+        });
+
+        // Global drag & drop support on window
+        window.addEventListener('dragover', e => e.preventDefault());
+        window.addEventListener('drop', e => {
+          if (!e.defaultPrevented && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+            e.preventDefault();
+            switchTab('scanner');
+            switchMode('upload');
+            handleImageFile(e.dataTransfer.files[0], 'Drag & drop');
+          }
+        });
+
+        // Global Clipboard Image Paste (Ctrl+V)
+        window.addEventListener('paste', e => {
+          if (!e.clipboardData || !e.clipboardData.items) return;
+          for (const item of e.clipboardData.items) {
+            if (item.type && item.type.startsWith('image/')) {
+              const file = item.getAsFile();
+              if (file) {
+                switchTab('scanner');
+                switchMode('upload');
+                handleImageFile(file, 'Clipboard image');
+                e.preventDefault();
+                return;
+              }
+            }
+          }
+        });
+
+        $('clear-image-btn').addEventListener('click', () => {
+          fileInput.value = '';
+          $('preview-strip').classList.remove('visible');
+          if (previewObjectUrl) {
+            URL.revokeObjectURL(previewObjectUrl);
+            previewObjectUrl = null;
+          }
+          setStatus('', '');
+        });
+
+        // Camera controls
+        $('start-cam-btn').addEventListener('click', startCamera);
+        $('stop-cam-btn').addEventListener('click', stopCamera);
+
+        // Paste text controls
+        $('check-text-btn').addEventListener('click', () => {
+          analyzeAndDisplay($('paste-input').value, 'Pasted text');
+        });
+        $('clear-text-btn').addEventListener('click', () => {
+          $('paste-input').value = '';
+          setStatus('', '');
+        });
+        $('paste-input').addEventListener('keydown', e => {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            analyzeAndDisplay($('paste-input').value, 'Pasted text');
+          }
+        });
+
+        // Result actions
+        $('copy-btn').addEventListener('click', async () => {
+          if (!currentResult) return;
+          try {
+            await navigator.clipboard.writeText(currentResult.maskedContent);
+            showToast('Safe masked text copied!');
+          } catch (_) {
+            showToast('Copy failed — select text manually.');
+          }
+        });
+
+        $('download-txt-btn').addEventListener('click', () => {
+          if (!currentResult) return;
+          const report = buildTextReport(currentResult, currentSource);
+          downloadFile('qr_security_report.txt', report, 'text/plain;charset=utf-8');
+          showToast('Report downloaded (.txt)');
+        });
+
+        $('download-json-btn').addEventListener('click', () => {
+          if (!currentResult) return;
+          downloadFile('qr_security_report.json', JSON.stringify(currentResult, null, 2), 'application/json');
+          showToast('Report downloaded (.json)');
+        });
+
+        // History controls
+        $('history-search').addEventListener('input', renderHistoryTable);
+        $('history-filter').addEventListener('change', renderHistoryTable);
+        $('export-csv-btn').addEventListener('click', exportHistoryCsv);
+        $('clear-history-btn').addEventListener('click', () => {
+          saveHistory([]);
+          renderHistoryTable();
+          showToast('Local scan history cleared.');
+        });
+
+        // Test suite button
+        $('run-tests-btn').addEventListener('click', () => {
+          renderSelfTests();
+          showToast('All tests re-executed!');
+        });
+
+        // Stop camera on page unload
+        window.addEventListener('beforeunload', stopCamera);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
