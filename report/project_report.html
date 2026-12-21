@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>QR Code Security Checker — Cyber Security Course Project Report</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 10mm 13mm 10mm 13mm;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #0f172a;
+      background: #e2e8f0;
+      line-height: 1.38;
+      font-size: 8.6pt;
+    }
+
+    .sheet {
+      max-width: 210mm;
+      margin: 18px auto;
+      background: #ffffff;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+    }
+
+    .page {
+      padding: 14mm 15mm;
+      page-break-after: always;
+      break-after: page;
+      position: relative;
+    }
+
+    .page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .sheet { max-width: none; margin: 0; box-shadow: none; }
+      .page { padding: 0; min-height: auto; }
+      .no-print { display: none !important; }
+    }
+
+    .print-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .print-btn {
+      background: #0d9488;
+      color: #fff;
+      border: none;
+      padding: 7px 15px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Cover Page */
+    .cover {
+      min-height: 262mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-top: 8px solid #0f766e;
+      padding-top: 32px;
+    }
+
+    .cover-top-tag {
+      display: inline-block;
+      font-size: 9.5pt;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #0f766e;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 24px;
+    }
+
+    .cover-title {
+      font-size: 32pt;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      color: #0f172a;
+      margin: 0 0 14px;
+    }
+
+    .cover-subtitle {
+      font-size: 13.5pt;
+      color: #475569;
+      margin: 0 0 28px;
+      max-width: 540px;
+      line-height: 1.45;
+    }
+
+    .cover-accent-line {
+      width: 84px;
+      height: 5px;
+      background: #0f766e;
+      border-radius: 4px;
+      margin-bottom: 32px;
+    }
+
+    .cover-highlights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 22px;
+    }
+
+    .cover-stat {
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .cover-stat strong {
+      display: block;
+      font-size: 18pt;
+      color: #0f766e;
+      letter-spacing: -0.02em;
+    }
+
+    .cover-stat span {
+      font-size: 8.8pt;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    .cover-meta-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 22px 26px;
+      background: #f8fafc;
+    }
+
+    .cover-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px 28px;
+    }
+
+    .meta-item label {
+      display: block;
+      font-size: 8pt;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .meta-item div {
+      font-size: 11pt;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    /* Typography */
+    h1.sec-heading {
+      font-size: 13pt;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 6px;
+      padding-bottom: 3px;
+      border-bottom: 2px solid #0f766e;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+    }
+
+    h1.sec-heading .num {
+      color: #0f766e;
+    }
+
+    h2 {
+      font-size: 10pt;
+      font-weight: 700;
+      color: #0f766e;
+      margin: 9px 0 3px;
+    }
+
+    p {
+      margin: 0 0 5px;
+      color: #1e293b;
+      text-align: left;
+    }
+
+    ul, ol {
+      margin: 3px 0 6px 18px;
+      padding: 0;
+    }
+
+    li {
+      margin-bottom: 2px;
+      color: #1e293b;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 7.8pt;
+      background: #f1f5f9;
+      padding: 0.5px 4px;
+      border-radius: 3px;
+      color: #0f172a;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 5px 0 8px;
+      font-size: 7.8pt;
+    }
+
+    th {
+      background: #0f766e;
+      color: #ffffff;
+      font-weight: 700;
+      text-align: left;
+      padding: 4px 8px;
+      font-size: 7.6pt;
+      letter-spacing: 0.02em;
+    }
+
+    td {
+      padding: 3.2px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+      color: #1e293b;
+    }
+
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    tr {
+      break-inside: avoid;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 7.8pt;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .b-low { background: #dcfce7; color: #047857; }
+    .b-med { background: #fef3c7; color: #b45309; }
+    .b-high { background: #fee2e2; color: #b91c1c; }
+    .b-pass { background: #dcfce7; color: #047857; }
+
+    /* Callouts */
+    .callout {
+      border-left: 4px solid #0f766e;
+      background: #f0fdfa;
+      padding: 9px 12px;
+      border-radius: 0 8px 8px 0;
+      margin: 6px 0 10px;
+      font-size: 8.6pt;
+      break-inside: avoid;
+    }
+
+    .callout strong {
+      color: #0f766e;
+    }
+
+    .diagram-frame {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px;
+      background: #f8fafc;
+      margin: 8px 0 10px;
+      break-inside: avoid;
+    }
+
+    .diagram-caption {
+      text-align: center;
+      font-size: 7.8pt;
+      color: #64748b;
+      font-weight: 600;
+      margin-top: 5px;
+    }
+
+    .toc-table td {
+      padding: 3.5px 8px;
+      border-bottom: 1px dotted #cbd5e1;
+      background: transparent !important;
+      font-size: 8.7pt;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin: 6px 0 8px;
+    }
+
+    .mini-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      break-inside: avoid;
+    }
+
+    .mini-card h4 {
+      margin: 0 0 2px;
+      font-size: 8.6pt;
+      color: #0f766e;
+    }
+
+    .mini-card p {
+      margin: 0;
+      font-size: 7.8pt;
+      line-height: 1.38;
+      color: #334155;
+    }
+
+    .section-spacer {
+      margin-top: 14px;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 7.5pt;
+      word-break: break-all;
+    }
+
+    .page-footer {
+      margin-top: 12px;
+      padding-top: 5px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      font-size: 7.5pt;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar no-print">
+    <span>QR Code Security Checker — Submission Report (Print to PDF / A4 Ready)</span>
+    <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+
+  <div class="sheet">
+    <!-- PAGE 1: COVER PAGE -->
+    <section class="page cover">
+      <div>
+        <div class="cover-top-tag">Cyber Security Course Project</div>
+        <h1 class="cover-title">QR Code Security Checker</h1>
+        <p class="cover-subtitle">
+          A Privacy-First, Offline Web Application for Detecting <em>Quishing</em> (QR Phishing),
+          Malicious URIs, Tampered Payment QR Codes, and Insecure Wi-Fi Payloads Before Opening Them.
+        </p>
+        <div class="cover-accent-line"></div>
+
+        <div class="cover-highlights">
+          <div class="cover-stat">
+            <strong>100%</strong>
+            <span>Offline &amp; Client-Side (CSP Enforced)</span>
+          </div>
+          <div class="cover-stat">
+            <strong>26 Rules</strong>
+            <span>Heuristic Quishing &amp; Risk Detection</span>
+          </div>
+          <div class="cover-stat">
+            <strong>34 / 34</strong>
+            <span>Automated Tests &amp; 13 QR PNGs Passed</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cover-meta-card">
+        <div class="cover-meta-grid">
+          <div class="meta-item">
+            <label>Submitted By</label>
+            <div>[Your Name]</div>
+          </div>
+          <div class="meta-item">
+            <label>Roll Number</label>
+            <div>[Your Roll No.]</div>
+          </div>
+          <div class="meta-item">
+            <label>Submitted To</label>
+            <div>[Sir's Name / Instructor]</div>
+          </div>
+          <div class="meta-item">
+            <label>Course &amp; Section</label>
+            <div>Cyber Security — [Section]</div>
+          </div>
+          <div class="meta-item">
+            <label>Institution / Department</label>
+            <div>[University / Department Name]</div>
+          </div>
+          <div class="meta-item">
+            <label>Submission Date</label>
+            <div>December 2026</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: ABSTRACT, TOC, INTRO, PROBLEM, REQUIREMENTS -->
+    <section class="page">
+      <div class="callout">
+        <strong>Executive Summary:</strong> Modern QR codes are used across digital payments (EMVCo / Raast), restaurant menus, campus Wi-Fi, and authentication portals. Because humans cannot visually interpret QR matrices, attackers exploit this blind spot using <em>quishing</em> (QR phishing) stickers and malicious links. This project delivers a standalone, air-gapped HTML5/CSS3/JavaScript tool (<code>qr_security_checker.html</code>) with bundled <code>jsQR 1.4.0</code> decoding, a 26-rule heuristic analysis engine, credential masking, EMVCo CRC-16 checksum validation, safe DOM rendering, CSV formula-injection protection, and browser-enforced zero outbound network traffic via Content Security Policy (<code>connect-src 'none'</code>).
+      </div>
+
+      <h2>Table of Contents</h2>
+      <table class="toc-table">
+        <tr><td><strong>1.</strong> Introduction &amp; Background (Quishing Threat)</td><td style="text-align:right">Section 1</td></tr>
+        <tr><td><strong>2.</strong> Problem Statement &amp; Project Objectives</td><td style="text-align:right">Section 2</td></tr>
+        <tr><td><strong>3.</strong> Software &amp; Technical Requirements</td><td style="text-align:right">Section 3</td></tr>
+        <tr><td><strong>4.</strong> System Design, Architecture &amp; Data Flow</td><td style="text-align:right">Section 4</td></tr>
+        <tr><td><strong>5.</strong> Risk Scoring Engine &amp; Security Hardening</td><td style="text-align:right">Section 5</td></tr>
+        <tr><td><strong>6.</strong> Implementation Highlights &amp; Advanced Features</td><td style="text-align:right">Section 6</td></tr>
+        <tr><td><strong>7.</strong> Testing Methodology &amp; Verified Results</td><td style="text-align:right">Section 7</td></tr>
+        <tr><td><strong>8.</strong> Limitations, Future Work &amp; Conclusion</td><td style="text-align:right">Section 8</td></tr>
+        <tr><td><strong>9.</strong> References &amp; How to Run / Demo Guide</td><td style="text-align:right">Section 9</td></tr>
+      </table>
+
+      <h1 class="sec-heading section-spacer"><span class="num">1.</span> Introduction</h1>
+      <p>
+        Quick Response (QR) codes encode structured data—such as URLs, Wi-Fi credentials, contact cards (vCard), phone numbers, SMS messages, and EMVCo merchant payments—into a two-dimensional pixel matrix. Unlike plain hyperlinks where an alert user can hover and inspect the destination domain, a QR code is completely opaque to the human eye.
+      </p>
+      <p>
+        Cybercriminals exploit this limitation through <strong>quishing (QR phishing)</strong>: placing fraudulent QR stickers over legitimate parking meters, restaurant tables, payment stands, or embedding malicious QR images inside phishing emails to bypass text-based email filters. Once scanned with a standard phone camera, users are often redirected immediately to credential-harvesting sites, malware APK downloads, rogue Wi-Fi access points, or unauthorized payment requests.
+      </p>
+
+      <h1 class="sec-heading section-spacer"><span class="num">2.</span> Problem Statement and Objectives</h1>
+      <p>
+        Most smartphone camera apps automatically prompt or open decoded QR links without performing security inspection. Users need a lightweight, private, pre-click inspection layer that explains <em>what</em> a QR code contains and <em>why</em> it might be risky before they interact with it.
+      </p>
+      <ul>
+        <li><strong>Multi-source QR decoding:</strong> Decode QR codes from uploaded images, drag-and-drop, clipboard screenshots (<code>Ctrl+V</code>), live device camera, or raw pasted payloads.</li>
+        <li><strong>Comprehensive content classification:</strong> Identify web links (including bare domains and embedded links inside vCards/text), Wi-Fi configurations, EMVCo payment QRs, UPI/crypto URIs, SMS, phone calls, email addresses, and app deep links.</li>
+        <li><strong>Transparent risk scoring:</strong> Apply clear, deterministic heuristic security rules producing a 0–100 risk score, severity tier, structured breakdown, defanged IOC, and plain-English advice.</li>
+        <li><strong>Strict privacy by design:</strong> Execute 100% locally inside the browser with zero backend servers, zero telemetry, automatic password masking, and CSP-enforced network isolation.</li>
+      </ul>
+
+      <h1 class="sec-heading section-spacer"><span class="num">3.</span> Requirements</h1>
+      <table>
+        <thead>
+          <tr><th>Category</th><th>Specification</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Runtime Software</strong></td><td>Modern browser (Chrome, Edge, Firefox, Safari)</td><td>Supports HTML5 Canvas, <code>URL</code> API, <code>localStorage</code>, and optional WebRTC camera.</td></tr>
+          <tr><td><strong>Core Technologies</strong></td><td>HTML5, Vanilla CSS3, JavaScript (ES2020+)</td><td>Zero external CSS frameworks or runtime dependencies required.</td></tr>
+          <tr><td><strong>QR Decoder Library</strong></td><td><code>jsQR 1.4.0</code> (bundled offline)</td><td>Embedded directly inside <code>qr_security_checker.html</code>; eliminates CDN supply-chain risk.</td></tr>
+          <tr><td><strong>Internet Requirement</strong></td><td><strong>None (100% Offline)</strong></td><td>Works air-gapped from a USB drive or local file without any server or database.</td></tr>
+          <tr><td><strong>Automated Test Env.</strong></td><td>Node.js v22 + Python 3.12 (<code>qrcode</code>/PIL)</td><td>Used only to execute <code>tests/run_tests.mjs</code> and generate the 13 sample QR PNGs.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="page-footer">
+        <span>QR Code Security Checker — Cyber Security Course Project</span>
+        <span>December 2026</span>
+      </div>
+    </section>
+
+    <!-- PAGE 3: SYSTEM DESIGN & ARCHITECTURE -->
+    <section class="page">
+      <h1 class="sec-heading"><span class="num">4.</span> System Design &amp; Architecture</h1>
+      <p>
+        The application follows a clean, decoupled, five-stage client-side pipeline. The analysis engine (<code>src/analyzer.js</code>) is completely isolated from the DOM layer so it can be audited and unit-tested directly under Node.js. A zero-dependency build script (<code>build.mjs</code>) bundles the engine and minified <code>jsQR 1.4.0</code> into one portable, offline file: <code>qr_security_checker.html</code> (266 KB).
+      </p>
+
+      <h2>4.1 Modular Architecture</h2>
+      <table>
+        <thead>
+          <tr><th>Module</th><th>File / Layer</th><th>Primary Responsibility</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Input Module</strong></td><td><code>app_template.html</code></td><td>Handles file upload, drag-and-drop, <code>Ctrl+V</code> screenshot paste, WebRTC camera stream, and raw text input.</td></tr>
+          <tr><td><strong>Decoder Module</strong></td><td><code>vendor/jsQR.min.js</code></td><td>Draws image/video frames onto an offscreen HTML5 Canvas, retries with quiet-zone padding and color inversion, and returns raw QR text.</td></tr>
+          <tr><td><strong>Classifier &amp; Masker</strong></td><td><code>src/analyzer.js</code></td><td>Detects payload type (URL, Wi-Fi, EMV, SMS, Phone, Email, vCard, Text), strips control chars, extracts embedded links, and masks passwords.</td></tr>
+          <tr><td><strong>Heuristic Rule Engine</strong></td><td><code>src/analyzer.js</code></td><td>Evaluates 26 security checks including homoglyphs, leetspeak brand imitation, CRC-16 EMV checksums, and open redirects; sums capped at 100.</td></tr>
+          <tr><td><strong>Safe Result &amp; Export</strong></td><td><code>app_template.html</code></td><td>Renders risk gauge, breakdown, findings, and defanged IOC strictly using <code>textContent</code>; manages masked history and safe CSV/TXT/JSON exports.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>4.2 System Data Flow Diagram</h2>
+      <div class="diagram-frame">
+        <svg viewBox="0 0 880 210" width="100%" role="img" aria-label="System Data Flow Architecture">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+            </marker>
+          </defs>
+          <rect x="6" y="6" width="868" height="198" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-dasharray="6 4"/>
+          <text x="20" y="27" font-size="10.5" font-weight="700" fill="#475569" font-family="ui-monospace, monospace">
+            TRUST BOUNDARY: BROWSER SANDBOX — CSP connect-src 'none' (ZERO SERVER / NETWORK ACCESS)
+          </text>
+
+          <g font-family="system-ui, -apple-system, sans-serif">
+            <rect x="24" y="54" width="128" height="72" rx="9" fill="#0f766e"/>
+            <text x="88" y="83" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">1. Input Layer</text>
+            <text x="88" y="101" text-anchor="middle" font-size="10" fill="#ccfbf1">Image / Drop / Ctrl+V</text>
+            <text x="88" y="115" text-anchor="middle" font-size="10" fill="#ccfbf1">Camera / Pasted Text</text>
+
+            <rect x="186" y="54" width="128" height="72" rx="9" fill="#0f766e"/>
+            <text x="250" y="83" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">2. QR Decoder</text>
+            <text x="250" y="101" text-anchor="middle" font-size="10" fill="#ccfbf1">Canvas + jsQR 1.4.0</text>
+            <text x="250" y="115" text-anchor="middle" font-size="10" fill="#ccfbf1">Inversion &amp; Retry</text>
+
+            <rect x="348" y="54" width="140" height="72" rx="9" fill="#0f766e"/>
+            <text x="418" y="83" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">3. Type &amp; Masker</text>
+            <text x="418" y="101" text-anchor="middle" font-size="10" fill="#ccfbf1">URL / Wi-Fi / EMV</text>
+            <text x="418" y="115" text-anchor="middle" font-size="10" fill="#ccfbf1">Redact Passwords</text>
+
+            <rect x="522" y="54" width="146" height="72" rx="9" fill="#0f766e"/>
+            <text x="595" y="83" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">4. Security Rules</text>
+            <text x="595" y="101" text-anchor="middle" font-size="10" fill="#ccfbf1">26 Heuristic Checks</text>
+            <text x="595" y="115" text-anchor="middle" font-size="10" fill="#ccfbf1">Score Capped at 100</text>
+
+            <rect x="702" y="54" width="154" height="72" rx="9" fill="#0f766e"/>
+            <text x="779" y="83" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">5. Result &amp; Export</text>
+            <text x="779" y="101" text-anchor="middle" font-size="10" fill="#ccfbf1">textContent UI Only</text>
+            <text x="779" y="115" text-anchor="middle" font-size="10" fill="#ccfbf1">History / CSV / Report</text>
+          </g>
+
+          <g stroke="#334155" stroke-width="2" fill="none" marker-end="url(#arrow)">
+            <line x1="152" y1="90" x2="182" y2="90"/>
+            <line x1="314" y1="90" x2="344" y2="90"/>
+            <line x1="488" y1="90" x2="518" y2="90"/>
+            <line x1="668" y1="90" x2="698" y2="90"/>
+          </g>
+
+          <!-- Pasted text bypass path -->
+          <path d="M 88 126 L 88 168 L 418 168 L 418 130" fill="none" stroke="#0d9488" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+          <text x="253" y="162" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0d9488">Pasted text bypasses QR Decoder directly</text>
+
+          <!-- Local storage note -->
+          <path d="M 779 126 L 779 168 L 595 168" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 4"/>
+          <text x="687" y="162" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">Masked localStorage (max 20 entries)</text>
+        </svg>
+        <div class="diagram-caption">Figure 1: Five-stage client-side architecture with CSP trust boundary and decoder bypass for pasted payloads.</div>
+      </div>
+
+      <h2>4.3 Project Directory Structure</h2>
+      <table>
+        <thead>
+          <tr><th>Path</th><th>Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>qr_security_checker.html</code></td><td><strong>Main deliverable.</strong> Single-file offline web app (jsQR + engine + UI bundled).</td></tr>
+          <tr><td><code>src/analyzer.js</code></td><td>Pure, modular security analysis engine (browser + Node.js compatible).</td></tr>
+          <tr><td><code>src/app_template.html</code></td><td>Source HTML5/CSS3/JS UI template before single-file bundling.</td></tr>
+          <tr><td><code>vendor/jsQR.min.js</code></td><td>Local copy of jsQR 1.4.0 (SHA-384 documented below).</td></tr>
+          <tr><td><code>build.mjs</code></td><td>Zero-dependency bundler that builds <code>qr_security_checker.html</code>.</td></tr>
+          <tr><td><code>tests/run_tests.mjs</code></td><td>Automated verification suite (34 functional, edge-case &amp; security audit checks).</td></tr>
+          <tr><td><code>sample_qr_codes/*.png</code></td><td>13 real, scannable QR PNGs for live classroom demonstration.</td></tr>
+          <tr><td><code>report/</code></td><td>Print-ready HTML report, PDF report, and Markdown source.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="page-footer">
+        <span>QR Code Security Checker — System Design</span>
+        <span>December 2026</span>
+      </div>
+    </section>
+
+    <!-- PAGE 4: RISK SCORING & SECURITY DESIGN -->
+    <section class="page">
+      <h1 class="sec-heading"><span class="num">5.</span> Risk Scoring &amp; Tool Security Design</h1>
+      <p>
+        Each triggered rule adds a weighted penalty to a cumulative score capped at <strong>100</strong>. The final score classifies the payload into three clear decision tiers:
+        <span class="badge b-low">0–19: Low risk</span> &nbsp;
+        <span class="badge b-med">20–49: Suspicious</span> &nbsp;
+        <span class="badge b-high">50–100: High risk</span>
+      </p>
+
+      <h2>5.1 Complete Heuristic Scoring Matrix</h2>
+      <table>
+        <thead>
+          <tr><th>Security Rule</th><th>Points</th><th>Rationale / Attack Mitigated</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Script, data or file link (<code>javascript:</code>, <code>data:</code>, <code>file:</code>, <code>vbscript:</code>)</td><td><strong>80</strong></td><td>Immediate XSS execution or unauthorized local resource exposure.</td></tr>
+          <tr><td>“@” address trick (authority spoofing)</td><td><strong>50</strong></td><td>Hides real destination after <code>@</code> (e.g., <code>google.com@evil.com</code>).</td></tr>
+          <tr><td>Program / installer download (<code>.apk</code>, <code>.exe</code>, <code>.msi</code>, <code>.bat</code>, <code>.ps1</code>, etc.)</td><td><strong>50</strong></td><td>Direct executable payloads often deliver malware or trojans.</td></tr>
+          <tr><td>Brand imitation (PayPal, Google, Apple, Easypaisa, JazzCash, HBL, etc.)</td><td><strong>50</strong></td><td>Leetspeak normalization (<code>0→o</code>, <code>1→l</code>, <code>rn→m</code>) with official domain allowlist &amp; benign word exclusion (<code>pineapple.com</code>).</td></tr>
+          <tr><td>Payment request URI (<code>upi:</code>, <code>bitcoin:</code>, <code>ethereum:</code>, etc.)</td><td><strong>40</strong></td><td>Triggers direct funds transfer; verify recipient before approving.</td></tr>
+          <tr><td>Open Wi-Fi (<code>T:nopass</code>)</td><td><strong>40</strong></td><td>Unencrypted networks allow eavesdropping and MitM attacks.</td></tr>
+          <tr><td>Malformed address / invalid EMV CRC-16 checksum</td><td><strong>40</strong></td><td>Indicates syntax obfuscation or tampered payment QR code.</td></tr>
+          <tr><td>IP address used as host (IPv4, IPv6, decimal, hex)</td><td><strong>35</strong></td><td>Raw IPs obscure ownership and are commonly used for phishing panels.</td></tr>
+          <tr><td>Punycode domain (<code>xn--</code>)</td><td><strong>30</strong></td><td>Encoded IDNs used to impersonate legitimate domains visually.</td></tr>
+          <tr><td>WEP Wi-Fi encryption</td><td><strong>30</strong></td><td>Legacy WEP is cryptographically broken and easily cracked.</td></tr>
+          <tr><td>SMS / MMS action (<code>sms:</code>, <code>smsto:</code>)</td><td><strong>30</strong></td><td>Abused for smishing or unauthorized premium SMS toll fraud.</td></tr>
+          <tr><td>EMVCo payment QR (<code>000201</code>)</td><td><strong>30</strong></td><td>Merchant-presented payment standard (Raast/UPI/cards); prompts verification.</td></tr>
+          <tr><td>App deep link (<code>intent:</code>, <code>market:</code>, <code>whatsapp:</code>, <code>tg:</code>, etc.)</td><td><strong>30</strong></td><td>Launches third-party apps with attacker-controlled parameters.</td></tr>
+          <tr><td>Shortened link (<code>bit.ly</code>, <code>tinyurl.com</code>, <code>t.co</code>, etc.)</td><td><strong>25</strong></td><td>Conceals final redirect destination from pre-click inspection.</td></tr>
+          <tr><td>Look-alike Unicode characters</td><td><strong>25</strong></td><td>Cyrillic/Greek/full-width homographs mimic ASCII letters.</td></tr>
+          <tr><td>No HTTPS encryption (explicit <code>http://</code>, <code>ftp://</code>)</td><td><strong>20</strong></td><td>Cleartext transmission vulnerable to sniffing and tampering.</td></tr>
+          <tr><td>Phone call action (<code>tel:</code>, <code>callto:</code>)</td><td><strong>20</strong></td><td>Voice phishing (vishing) or premium-rate dialing scams.</td></tr>
+          <tr><td>Phishing-related words (<code>login</code>, <code>verify</code>, <code>secure</code>, <code>otp</code>, etc.)</td><td><strong>10 ea (max 20)</strong></td><td>Social engineering language urging credential entry or urgency.</td></tr>
+          <tr><td>Risky TLD, many subdomains (3+), odd port, open redirect</td><td><strong>15 each</strong></td><td>Common structural patterns in disposable phishing infrastructure.</td></tr>
+          <tr><td>Many hyphens (3+, excl. <code>xn--</code>), long URL (&gt;100), email, secured Wi-Fi</td><td><strong>10 each</strong></td><td>Low-severity indicators providing layered context (e.g., Evil Twin Wi-Fi).</td></tr>
+        </tbody>
+      </table>
+
+      <div style="page-break-before:always;break-before:page;"></div>
+      <h2 style="margin-top:0">5.2 Security Design of the Tool Itself (Defense-in-Depth)</h2>
+      <div class="two-col">
+        <div class="mini-card">
+          <h4>1. Strict CSP &amp; Zero-Network Guarantee</h4>
+          <p><code>&lt;meta http-equiv="Content-Security-Policy"&gt;</code> enforces <code>default-src 'none'; connect-src 'none';</code>, preventing any scanned image, URL, or secret from ever leaving the browser via Fetch, XHR, or WebSockets.</p>
+        </div>
+        <div class="mini-card">
+          <h4>2. XSS Prevention (Zero innerHTML)</h4>
+          <p>All untrusted QR content, breakdown values, and history items are inserted exclusively via <code>textContent</code> and safe DOM builders. No <code>innerHTML</code>, <code>outerHTML</code>, <code>eval()</code>, or <code>document.write()</code> exists in the UI code.</p>
+        </div>
+        <div class="mini-card">
+          <h4>3. Automatic Credential Masking</h4>
+          <p>Wi-Fi passwords (<code>P:...</code>), URL userinfo credentials (<code>user:pass@</code>), and sensitive query params (<code>token</code>, <code>otp</code>, <code>pwd</code>, <code>api_key</code>) are masked (<code>••••••••</code>) prior to display, history storage, copy, and export.</p>
+        </div>
+        <div class="mini-card">
+          <h4>4. CSV Formula Injection Guard (CWE-1236)</h4>
+          <p>Exported CSV cells beginning with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, tab, or CR are prefixed with a leading single quote (<code>'</code>) so spreadsheet apps cannot execute formulas.</p>
+        </div>
+        <div class="mini-card">
+          <h4>5. Supply-Chain Hardening (Local jsQR)</h4>
+          <p>Instead of loading <code>jsQR</code> from a live public CDN (which introduces tampering and offline-failure risk), <code>jsQR 1.4.0</code> is bundled locally.<br><span class="mono">SHA-384 (jsQR.min.js): hStSInNIZ8ljtOVrmrgf7zdHMapaLBWoSnPTtF0nzsybp4+LuhDz6sHuEVpWIX8o</span></p>
+        </div>
+        <div class="mini-card">
+          <h4>6. Safe Handling &amp; Camera Privacy</h4>
+          <p>Scanned URLs are <strong>never</strong> rendered as clickable hyperlinks. Defanged IOCs (<code>hxxps://…[.]xyz</code>) allow safe sharing. Live camera tracks terminate immediately after decoding or switching tabs.</p>
+        </div>
+      </div>
+
+      <h1 class="sec-heading section-spacer"><span class="num">6.</span> Advanced Features Implemented</h1>
+      <ul>
+        <li><strong>Drag-and-drop &amp; Clipboard Paste:</strong> Drop QR images anywhere on the window or press <code>Ctrl+V</code> to scan screenshots directly.</li>
+        <li><strong>EMVCo Payment QR Parser (Pakistan Raast Compatible):</strong> Decodes TLV tags (Merchant Name, City, Country, Currency, Amount) and computes CCITT-FALSE CRC-16 checksums to detect tampered payment codes.</li>
+        <li><strong>Embedded Link Scanner:</strong> Extracts and analyzes hidden URLs inside vCards, MECARDs, SMS bodies, emails, and plain text.</li>
+        <li><strong>Built-in Live Self-Test Suite &amp; Demo Chips:</strong> Instructors can click the <em>Test Suite</em> tab or one-click demo chips to verify every security rule live.</li>
+        <li><strong>Local Masked History &amp; Reports:</strong> Stores the last 20 scans with search/filter, safe CSV export, downloadable <code>.txt</code>/<code>.json</code> scan reports, and light/dark theme support.</li>
+      </ul>
+
+      <div class="page-footer">
+        <span>QR Code Security Checker — Scoring &amp; Security</span>
+        <span>December 2026</span>
+      </div>
+    </section>
+
+    <!-- PAGE 5: TESTING, LIMITATIONS, FUTURE WORK, CONCLUSION, REFERENCES -->
+    <section class="page">
+      <h1 class="sec-heading"><span class="num">7.</span> Testing &amp; Verification Results</h1>
+      <p>
+        Two automated test pipelines verified the project: (1) <code>tests/run_tests.mjs</code> executed <strong>34 unit, edge-case, and static security-audit assertions</strong> against the engine and bundled HTML, and (2) an end-to-end decoder check fed <strong>13 real generated QR PNGs</strong> through <code>jsQR 1.4.0</code> into the analyzer. <strong>Result: 34/34 assertions passed and 13/13 QR images decoded accurately.</strong>
+      </p>
+
+      <table>
+        <thead>
+          <tr><th>Group</th><th>Input Payload</th><th>Score</th><th>Result</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Core</td><td class="mono">https://www.google.com</td><td>0</td><td><span class="badge b-low">Low risk</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Core</td><td class="mono">http://192.168.1.5/login</td><td>65</td><td><span class="badge b-high">High risk</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Core</td><td class="mono">https://paypa1-secure.xyz/verify</td><td>85</td><td><span class="badge b-high">High risk</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Core</td><td class="mono">https://google.com@evil.com</td><td>50</td><td><span class="badge b-high">High risk</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Core</td><td class="mono">https://bit.ly/abc</td><td>25</td><td><span class="badge b-med">Suspicious</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Core</td><td class="mono">javascript:alert(1)</td><td>80</td><td><span class="badge b-high">High risk</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Core</td><td class="mono">WIFI:T:nopass;S:Cafe;;</td><td>40</td><td><span class="badge b-med">Suspicious</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Core</td><td class="mono">https://example.com/app.apk</td><td>50</td><td><span class="badge b-high">High risk</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Core</td><td class="mono">tel:+923001234567</td><td>20</td><td><span class="badge b-med">Suspicious</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Core</td><td class="mono">Hello class</td><td>0</td><td><span class="badge b-low">Low risk</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Upgrade</td><td class="mono">192.168.1.5/login</td><td>45</td><td><span class="badge b-med">Suspicious</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Upgrade</td><td class="mono">google.com@evil.com</td><td>50</td><td><span class="badge b-high">High risk</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Upgrade</td><td class="mono">paypalsecure.com</td><td>60</td><td><span class="badge b-high">High risk</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Upgrade</td><td class="mono">pineapple.com</td><td>0</td><td><span class="badge b-low">Low risk</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Upgrade</td><td class="mono">vCard containing http://bit.ly/abc</td><td>45</td><td><span class="badge b-med">Suspicious</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Bonus</td><td class="mono">WIFI:T:WEP;S:LabWifi;P:SuperSecret123;;</td><td>30</td><td><span class="badge b-med">Suspicious (Masked)</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Bonus</td><td class="mono">https://xn--pple-43d.com</td><td>30</td><td><span class="badge b-med">Suspicious</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Bonus</td><td class="mono">SMSTO:+923001234567:Send OTP</td><td>30</td><td><span class="badge b-med">Suspicious</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Bonus</td><td class="mono">EMVCo QR (invalid CRC-16)</td><td>70</td><td><span class="badge b-high">High risk</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Bonus</td><td class="mono">EMVCo Raast QR (valid CRC-16: 5980)</td><td>30</td><td><span class="badge b-med">Suspicious</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Bonus</td><td class="mono">student@university.edu.pk</td><td>10</td><td><span class="badge b-low">Low risk</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Bonus</td><td class="mono">intent://scan/#Intent;scheme=zxing;end</td><td>30</td><td><span class="badge b-med">Suspicious</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+          <tr><td>Bonus</td><td class="mono">&lt;script&gt;alert("xss")&lt;/script&gt;</td><td>0</td><td><span class="badge b-low">Low risk (Safe text)</span></td><td><span class="badge b-pass">PASS</span></td></tr>
+        </tbody>
+      </table>
+      <p style="font-size:8.7pt;color:#475569">
+        <em>Additional verified checks (all PASS):</em> Wi-Fi/URL credential masking, defanged IOC formatting, CWE-1236 CSV neutralization, Cyrillic homograph detection, long URL (+10), malformed URL (+40), strict CSP presence, zero <code>innerHTML</code>/<code>eval</code> sinks, zero external URLs, and 13/13 real QR PNG decodes via <code>jsQR</code>.
+      </p>
+
+      <h2>Bug Fixes Discovered During Automated Testing</h2>
+      <ul>
+        <li><strong>Bare <code>@</code> Trick vs. Email Collision:</strong> Initially <code>google.com@evil.com</code> matched the email regex. Fixed by checking domain-TLD and IPv4 patterns on the local-part before classifying as email.</li>
+        <li><strong>Punycode Hyphen False Positive:</strong> The mandatory <code>xn--</code> prefix contributed extra hyphens to the many-hyphens heuristic on <code>xn--pple-43d.com</code>. Fixed by stripping the <code>xn--</code> punycode prefix before counting hyphens.</li>
+      </ul>
+
+      <div style="page-break-before:always;break-before:page;"></div>
+      <h1 class="sec-heading"><span class="num">8.</span> Limitations, Future Work &amp; Conclusion</h1>
+      <div class="two-col">
+        <div class="mini-card">
+          <h4>Limitations</h4>
+          <p>• Heuristic rules cannot guarantee zero false positives/negatives.<br>• No live blacklist, WHOIS domain-age, or TLS certificate lookup (by offline privacy design).<br>• Shortened URLs are flagged but not automatically expanded.<br>• Curated brand list (30 brands) covers major global &amp; Pakistani services, not every local merchant.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Future Work</h4>
+          <p>• Optional backend proxy integrating Google Safe Browsing / PhishTank / VirusTotal APIs.<br>• Sandboxed server-side short-link expander showing final redirect chain.<br>• Progressive Web App (PWA) / Android camera scanner wrapper.<br>• Machine-learning phishing URL classifier running via WebAssembly.</p>
+        </div>
+      </div>
+
+      <p>
+        <strong>Conclusion:</strong> The QR Code Security Checker demonstrates how carefully designed, client-side security heuristics and defense-in-depth engineering (strict CSP, zero-<code>innerHTML</code> rendering, credential masking, EMVCo CRC validation, and CSV injection protection) can effectively warn users against quishing attacks before they act. It serves as a practical awareness and triage tool alongside endpoint antivirus software and user vigilance.
+      </p>
+
+      <h1 class="sec-heading section-spacer"><span class="num">9.</span> How to Run &amp; References</h1>
+      <ol>
+        <li>Double-click <code>qr_security_checker.html</code> in Chrome, Edge, or Firefox (no internet or server needed).</li>
+        <li>Test image decoding by dragging any file from <code>sample_qr_codes/</code> into the Upload zone.</li>
+        <li>Click the <strong>Test Suite</strong> tab to show live verification (22/22 in-app engine tests) and <strong>Architecture &amp; Rules</strong> for the interactive system diagram.</li>
+        <li><em>Note on camera:</em> Some browsers restrict webcam access on <code>file://</code> URLs; use Image Upload or serve locally via <code>python3 -m http.server 8000</code> for live camera demos.</li>
+      </ol>
+      <p style="font-size:9pt;margin-top:10px"><strong>References:</strong></p>
+      <ol style="font-size:8.8pt;color:#334155">
+        <li>Cozmo, <em>jsQR — Pure JavaScript QR Code Reading Library (v1.4.0)</em>, github.com/cozmo/jsQR</li>
+        <li>OWASP Foundation, <em>QRLJacking Attack &amp; Prevention Cheat Sheet</em>, owasp.org</li>
+        <li>IETF RFC 3986, <em>Uniform Resource Identifier (URI): Generic Syntax</em>, datatracker.ietf.org/doc/html/rfc3986</li>
+        <li>EMVCo, <em>QR Code Specification for Payment Systems — Merchant-Presented Mode (CRC-16/CCITT-FALSE)</em></li>
+        <li>MITRE CWE-1236, <em>Improper Neutralization of Formula Elements in a CSV File</em>, cwe.mitre.org</li>
+      </ol>
+
+      <div class="page-footer">
+        <span>QR Code Security Checker — Final Report</span>
+        <span>December 2026</span>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
