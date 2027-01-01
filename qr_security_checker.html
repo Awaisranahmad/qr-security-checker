@@ -2128,8 +2128,9 @@
       return full;
     });
 
-    // Mask MECARD / VCARD style password hints if any
-    out = out.replace(/(password|passwd|pwd|pass)\s*[:=]\s*([^\s;&,]+)/gi, function (full, label, val) {
+    // Mask MECARD / VCARD style password hints if any (also bare
+    // "token=…" / "otp: …" labels, e.g. inside an SMS or mailto body)
+    out = out.replace(/(password|passwd|pwd|pass|access_token|refresh_token|token|secret|api_key|apikey|otp)\s*[:=]\s*([^\s;&,]+)/gi, function (full, label, val) {
       if (val === '••••••••') return full;
       maskedCount++;
       return label + '=' + maskPasswordValue(val);
@@ -2468,7 +2469,12 @@
 
     // "@" trick (authority spoofing)
     if (hasAtTrick) {
-      const fakePart = authority.slice(0, authority.lastIndexOf('@'));
+      const rawFakePart = authority.slice(0, authority.lastIndexOf('@'));
+      // The fake part can be user:password — never echo the password
+      // into the finding, history storage, or an exported report.
+      const fakePart = rawFakePart.includes(':')
+        ? rawFakePart.slice(0, rawFakePart.indexOf(':') + 1) + maskPasswordValue(rawFakePart.slice(rawFakePart.indexOf(':') + 1))
+        : rawFakePart;
       const realPart = authority.slice(authority.lastIndexOf('@') + 1);
       addRule(
         'at_trick',
@@ -2604,7 +2610,7 @@
         val.startsWith('javascript:') ||
         val.startsWith('data:')
       )) {
-        redirectHit = `${k}=${v.slice(0, 50)}`;
+        redirectHit = `${k}=${maskUrlSecrets(v).masked.slice(0, 50)}`;
         break;
       }
     }
@@ -2677,7 +2683,9 @@
       port: parsed.port || (parsed.protocol === 'https:' ? '443 (default)' : parsed.protocol === 'http:' ? '80 (default)' : ''),
       path: parsed.pathname || '/',
       query: parsed.search ? maskUrlSecrets(parsed.search).masked : '',
-      fragment: parsed.hash || '',
+      // OAuth callbacks put access_token in the fragment — mask it the
+      // same way as the query so it cannot leak via the breakdown.
+      fragment: parsed.hash ? maskUrlSecrets(parsed.hash).masked : '',
       hasCredentials,
       hasAtTrick,
       rules
@@ -2794,10 +2802,16 @@
       contentType = 'SMS';
       const body = raw.replace(/^(?:sms|smsto|mms|mmsto):/i, '');
       const parts = body.split(/[?:]/);
+      // A pre-filled message can carry a link with a token/password —
+      // mask before display, history storage, and export, like URLs.
+      const smsMask = maskTextSecrets(raw);
+      maskedContent = smsMask.masked;
+      secretsMasked = smsMask.maskedCount;
+      defangedContent = defangUrl(maskedContent);
       breakdown = {
         'Protocol': raw.split(':')[0].toUpperCase(),
         'Recipient': parts[0] || '(blank)',
-        'Message Preview': parts.slice(1).join(':').replace(/^body=/i, '') || '(empty)'
+        'Message Preview': maskTextSecrets(parts.slice(1).join(':').replace(/^body=/i, '')).masked || '(empty)'
       };
       addRule(
         'sms_uri',
@@ -2830,12 +2844,20 @@
       const isUri = /^mailto:/i.test(raw);
       const addr = isUri ? raw.replace(/^mailto:/i, '').split('?')[0] : raw;
       const subjectMatch = isUri ? raw.match(/[?&]subject=([^&]+)/i) : null;
+      // A mailto body/subject can carry a link with a token/password —
+      // mask before display, history storage, and export, like URLs.
+      const mailMask = maskTextSecrets(raw);
+      maskedContent = mailMask.masked;
+      secretsMasked = mailMask.maskedCount;
+      defangedContent = defangUrl(maskedContent);
       breakdown = {
         'Email Address': addr || '(blank)',
         'Format': isUri ? 'mailto: URI' : 'Plain email address'
       };
       if (subjectMatch) {
-        try { breakdown['Subject'] = decodeURIComponent(subjectMatch[1]); } catch (_) { breakdown['Subject'] = subjectMatch[1]; }
+        let subject;
+        try { subject = decodeURIComponent(subjectMatch[1]); } catch (_) { subject = subjectMatch[1]; }
+        breakdown['Subject'] = maskTextSecrets(subject).masked;
       }
       addRule(
         'email_uri',

@@ -18,8 +18,8 @@ A **100% offline, privacy-first** Cyber Security course project that decodes QR 
 - `src/analyzer.js` — Modular, zero-network security analysis engine (Node.js & browser compatible)
 - `src/app_template.html` — Clean HTML5/CSS3/JS UI source template
 - `vendor/jsQR.min.js` & `vendor/jsQR.js` — Local copy of jsQR 1.4.0 (SHA-384 documented in report)
-- `build.mjs` — Zero-dependency bundler (`node build.mjs`)
-- `tests/run_tests.mjs` — Automated verification suite (`node tests/run_tests.mjs` → **34/34 PASS**)
+- `build.mjs` — Zero-dependency bundler (`node build.mjs` writes both `qr_security_checker.html` and `index.html`, so GitHub Pages never serves a stale build)
+- `tests/run_tests.mjs` — Automated verification suite (`node tests/run_tests.mjs` → **38/38 PASS**)
 - `sample_qr_codes/` — 13 real scannable QR code PNGs for live classroom demo
 - `report/QR_Code_Security_Checker_Report.pdf` — Print-ready submission report PDF
 - `report/project_report.html` — Editable HTML report (open in browser → fill `[Your Name]`, `[Roll No.]`, `[Sir's Name]` → click **Print / Save as PDF**)
@@ -30,3 +30,6 @@ A **100% offline, privacy-first** Cyber Security course project that decodes QR 
 node build.mjs
 node tests/run_tests.mjs
 ```
+
+## Changelog
+- **2027-01-01** — Secret masking now covers every place a secret can hide, not just the main content: URL fragments (`#access_token=…` from OAuth callbacks) are masked in the breakdown, tokens inside SMS/`mailto:` bodies are masked before display, history storage and export, and the "@" trick finding no longer echoes an embedded `user:password`. `node build.mjs` now also writes `index.html` so the GitHub Pages copy cannot drift behind the standalone file. Tests 34 → 38.
