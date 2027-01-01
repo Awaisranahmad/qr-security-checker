@@ -88,6 +88,35 @@ check('Malformed URL triggers +40 warning', () => {
   assert.equal(res.score, 40);
 });
 
+check('Masks secrets in the URL fragment (OAuth access_token) everywhere', () => {
+  const res = A.analyze('https://example.com/callback#access_token=SECRET123&page=1');
+  assert.equal(res.maskedContent.includes('SECRET123'), false);
+  assert.equal(res.breakdown.Fragment.includes('SECRET123'), false);
+  assert.equal(res.breakdown.Fragment.includes('page=1'), true);
+  assert.equal(res.secretsMasked >= 1, true);
+});
+
+check('Masks tokens inside SMS and mailto bodies before history/export', () => {
+  const sms = A.analyze('SMSTO:+923001234567:open https://example.com/x?token=SECRET123');
+  assert.equal(sms.maskedContent.includes('SECRET123'), false);
+  assert.equal(sms.defangedContent.includes('SECRET123'), false);
+  assert.equal(sms.breakdown['Message Preview'].includes('SECRET123'), false);
+  assert.equal(sms.secretsMasked >= 1, true);
+  const mail = A.analyze('mailto:ali@example.com?subject=hi&body=open https://example.com/x?token=SECRET123');
+  assert.equal(mail.maskedContent.includes('SECRET123'), false);
+  assert.equal(mail.defangedContent.includes('SECRET123'), false);
+  assert.equal(mail.secretsMasked >= 1, true);
+});
+
+check('"@" trick finding never echoes the embedded password', () => {
+  const res = A.analyze('https://admin:TopSecret123@evil.example/login');
+  const rule = res.rules.find(r => r.id === 'at_trick');
+  assert.equal(Boolean(rule), true);
+  assert.equal(rule.reason.includes('TopSecret123'), false);
+  assert.equal(rule.evidence.includes('TopSecret123'), false);
+  assert.equal(res.maskedContent.includes('TopSecret123'), false);
+});
+
 console.log('\n=== 3. Standalone HTML Security Audit ===');
 const html = fs.readFileSync(path.join(rootDir, 'qr_security_checker.html'), 'utf8');
 const appTemplate = fs.readFileSync(path.join(rootDir, 'src', 'app_template.html'), 'utf8');
@@ -113,6 +142,11 @@ check('Standalone HTML embeds jsQR and QRAnalyzer cleanly', () => {
   assert.equal(html.includes('/* __INLINE_ANALYZER__ */'), false);
   assert.equal(html.includes('window.QRAnalyzer'), true);
   assert.equal(html.includes('jsQR'), true);
+});
+
+check('index.html (GitHub Pages) is identical to the standalone build', () => {
+  const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  assert.equal(indexHtml, html);
 });
 
 console.log(`\nSUMMARY: ${passed} passed, ${failed} failed (total ${passed + failed})`);
